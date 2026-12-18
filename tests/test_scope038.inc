@@ -22,12 +22,19 @@ struct Lab {
     }
     ~Lab(){
         if(started)prep.stop(&nhi);
+        if(work048 && work048->obj==&prep){
+            if(pending048>nowNS)nowNS=pending048;
+            pending048=0;
+            work048->cb(work048->obj,work048);
+            assert(!work048);
+        }
         if(prep.getProperty("ASM048Bridges"))prep.removeProperty("ASM048Bridges");
         if(prep.getProperty("ASM048Departed"))prep.removeProperty("ASM048Departed");
         if(prep.getProperty("ASM048AttachedWitness"))prep.removeProperty("ASM048AttachedWitness");
         if(nhi.getProperty("ASM048FirstRefusal"))nhi.removeProperty("ASM048FirstRefusal");
         if(prep.getProperty("ASM040Placeholders"))prep.removeProperty("ASM040Placeholders");
         if(prep.getProperty(Scope038::key))prep.removeProperty(Scope038::key);
+        assert(!nhi.getProperty("ASM048ObserverActive"));
         assert(!nhi.getProperty("TBTFlags") && !nhi.getProperty("ASMNativeReady"));
         assert(fw.m->refs==1 && truth.m->refs==1 && prep.m->refs==1);
         firmware038=nullptr;invalidate038=missingIterator038=denyStamp038=denyFlags038=forceBootFlag038=false;
@@ -57,7 +64,7 @@ struct Lab {
                !!nhi.getProperty("ASMNativeReady")==expect);
         if(expect){
             auto d=dynamic_cast<OSData *>(prep.getProperty(Scope038::key));
-            assert(d && d->payload==q.ids038.payload && passes==5 && num038==4);
+            assert(d && d->payload==q.ids038.payload && (passes==5 || passes==6) && num038==4);
             assert(nhi.m->props.at("ASMNativeReady")==kOSBooleanTrue);
         }
     }

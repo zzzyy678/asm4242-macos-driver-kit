@@ -130,10 +130,14 @@ class ASM4242NativePrep : public IOService {
         // rescan PCI buses, instantiate private classes, or issue NHI writes.
         if(recovering && !allowed048(pci)){clear048(pci);return refused("stopped");}
         pci->registerService(kIOServiceAsynchronous);
+        if(!recovering)armEmpty048(pci);
         return true;
     }
     __attribute__((noinline)) bool prepareAttached048(IOService *owner,const Scope038::Witness048 &attached){
         auto pci=OSDynamicCast(IOPCIDevice,owner);
+        const bool alreadyPublished=publishedFlags &&
+            pci && pci->getProperty("TBTFlags")==publishedFlags &&
+            pci->getProperty("ASMNativeReady")==kOSBooleanTrue;
         Scope038::Scope scope;
         unsigned pass=0,requests=0;
         const char *reason=nullptr;
@@ -141,7 +145,7 @@ class ASM4242NativePrep : public IOService {
             ++pass;
             if(!allowed048(pci) || !profile048()){reason="stopped";return false;}
             if(!scope.checkAttached(pci,attached,7)){reason=scope.rejection();return false;}
-            if(!eligible(pci)){reason="board";return false;}
+            if(!alreadyPublished && !eligible(pci)){reason="board";return false;}
             return true;
         };
         auto refused=[&](const char *fallback){
@@ -157,7 +161,10 @@ class ASM4242NativePrep : public IOService {
         if(getProperty("ASMNativeHandoff")!=kOSBooleanTrue)return refused("handoff-disabled");
         IORegistryEntry *sb=IORegistryEntry::fromPath("IOACPIPlane:/_SB");
         auto acpi=OSDynamicCast(IOACPIPlatformDevice,sb);
-        const bool ready=acpi && acpi->validateObject("M625")==kIOReturnSuccess &&
+        if(alreadyPublished){
+            while(pass<7 && !reason)if(!check())break;
+        }
+        const bool ready=alreadyPublished ? (!reason && scope.readyAttached(7)) : (acpi && acpi->validateObject("M625")==kIOReturnSuccess &&
             asm_native::handshake([&](uint32_t command,uint32_t &reply){
                 OSNumber *cmd=OSNumber::withNumber(command,32);
                 OSNumber *timeout=OSNumber::withNumber(1000,32);
@@ -171,36 +178,63 @@ class ASM4242NativePrep : public IOService {
                 if(ok)reply=value->unsigned32BitValue();
                 OSSafeReleaseNULL(result);OSSafeReleaseNULL(timeout);OSSafeReleaseNULL(cmd);
                 return ok;
-            },check);
+            },check));
         OSSafeReleaseNULL(sb);
         field048("ASM048Requests",requests);
         if(!ready){setProperty("ASMNativeStage","attached firmware not ready");return refused("firmware");}
         IOSleep(50);
-        if(!check() || !scope.readyAttached(7))return refused("final-check");
+        if((!alreadyPublished && !check()) || !scope.readyAttached(7))return refused("final-check");
         auto ids=scope.ids();
         Scope038::Pair073 original=scope.placeholders(attached);
         Scope038::Witness048 witness{};
         memcpy(&witness,&attached,sizeof(witness));
-        if(!setProperty(Scope038::key,&ids,sizeof(ids)) ||
-           !setProperty(Scope038::treeKey073,&original,sizeof(original)) ||
+        if((!getProperty(Scope038::key) && !setProperty(Scope038::key,&ids,sizeof(ids))) ||
+           (!getProperty(Scope038::treeKey073) && !setProperty(Scope038::treeKey073,&original,sizeof(original))) ||
            !setProperty("ASM048AttachedWitness",static_cast<void *>(&witness),sizeof(witness)))
             return refused("attached-stamp");
         // The cached port snapshot is no longer needed once its attached
         // witness has been committed. Tell generic reservations to validate
         // that witnessed port as a live tunneled endpoint.
         if(!setProperty("ASM048AttachedMask",uint64_t(attached.mask),32))return refused("attached-mask");
-        const uint32_t flags=8;
-        publishedFlags=OSData::withBytes(&flags,sizeof(flags));
-        if(!publishedFlags)return refused("flags-allocation");
-        if(!allowed048(pci) || !pci->setProperty("TBTFlags",publishedFlags) ||
-           !allowed048(pci) || !pci->setProperty("ASMNativeReady",kOSBooleanTrue)){
-            if(pci->getProperty("TBTFlags")==publishedFlags)pci->removeProperty("TBTFlags");
-            OSSafeReleaseNULL(publishedFlags);
-            return refused("publication");
+        if(!alreadyPublished){
+            const uint32_t flags=8;
+            publishedFlags=OSData::withBytes(&flags,sizeof(flags));
+            if(!publishedFlags)return refused("flags-allocation");
+            if(!allowed048(pci) || !pci->setProperty("TBTFlags",publishedFlags) ||
+               !allowed048(pci) || !pci->setProperty("ASMNativeReady",kOSBooleanTrue)){
+                if(pci->getProperty("TBTFlags")==publishedFlags)pci->removeProperty("TBTFlags");
+                OSSafeReleaseNULL(publishedFlags);
+                return refused("publication");
+            }
         }
         setProperty("ASMNativeStage","attached offered to Apple HAL");
         if(!allowed048(pci)){clear048(pci);return refused("stopped");}
         pci->registerService(kIOServiceAsynchronous);
+        return true;
+    }
+    // Retire an already-published boot attachment only after the original
+    // host path and the departed port have passed seven full, read-only
+    // checks. The old witness is removed last, so consumers reject every
+    // intermediate property state rather than accepting a partial receipt.
+    __attribute__((noinline)) bool recordAttachedDeparture048(IOPCIDevice *pci,
+            const Scope038::Witness048 &attached){
+        if(!attached.complete() || !allowed048(pci) || !profile048() || pci->isOpen())return false;
+        Scope038::Scope scope;
+        scope.after048(attached);
+        for(unsigned i=0;i<7;++i){
+            if(!allowed048(pci) || pci->isOpen() || !scope.check(pci,7))return false;
+        }
+        if(!scope.ready(7) || !allowed048(pci) || pci->isOpen())return false;
+        auto bridges=scope.bridgeIDs();
+        unsigned mask=attached.mask;
+        if(!setProperty("ASM048Bridges",static_cast<void *>(bridges.stub),sizeof(bridges.stub)) ||
+           !setProperty("ASM048Departed",static_cast<void *>(&mask),sizeof(mask)) ||
+           !allowed048(pci) || pci->isOpen())return false;
+        // ASM048AttachedMask remains a boot diagnostic. Reservation state
+        // follows the byte-sized attached witness, which is removed last.
+        removeProperty("ASM048AttachedWitness");
+        state048("attached-departed");
+        field048("ASM048DepartedMask",mask);
         return true;
     }
 public:
@@ -214,6 +248,8 @@ public:
         }
         if(__atomic_exchange_n(&lifecycle048,Stopped048,__ATOMIC_ACQ_REL)!=Working048)
             clear048(owner);
+        if(owner && owner->getProperty("ASM048ObserverActive") == kOSBooleanTrue)
+            owner->removeProperty("ASM048ObserverActive");
         IOService::stop(owner);
     }
 };

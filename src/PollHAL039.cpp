@@ -518,7 +518,7 @@ public:
            getMetaClass()->getClassSize()!=sizeof(ASM4242PollHAL))return false;
         lock=IOLockAlloc();
         if(!lock)return false;
-        setProperty("ASMPollMode","0.4.8d7 standby");
+        setProperty("ASMPollMode","0.4.8d8 standby");
         return AppleThunderboltHALType4::start(device);
     }
     IOReturn enable() override {deny();return kIOReturnNotPermitted;}

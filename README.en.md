@@ -4,14 +4,14 @@
 
 # ASM4242CM
 
-> **Research prerelease · 0.4.8d7** passed one [warm restart with storage attached](docs/VALIDATION.md#warm048). Both volumes on a single USB4 NVMe drive were mounted when macOS received the restart request. After restart, the native controller came up, both volumes mounted automatically and port 2 and the drive each reported **40 Gb/s**. Replug after this boot, two preattached drives and cold starts remain unverified.
+> **Research prerelease · 0.4.8d8** passed one [native eject, physical unplug/replug and remount](docs/VALIDATION.md#replug048). Both volumes returned with PCI-Express protocol, and the device and port remained at **40 Gb/s**. Sustained throughput and additional device combinations remain unverified.
 
 ASM4242CM connects the ASMedia ASM4242 to the built-in Thunderbolt stack on x86 macOS. USB4 NVMe storage appears in **System Information → Thunderbolt/USB4**. A direct connection to another Mac uses **Network → Thunderbolt Bridge**. USB 3 devices use a separate xHCI path.
 
 > [!WARNING]
-> **Version 0.4.8d7 is an unsigned research prerelease.** Hardware testing covers one reference system running macOS Tahoe 25G241, including one warm restart with a single drive attached to port 2. Cold boot with storage, replug after the attached boot, two preattached drives and sustained throughput remain unverified. Firmware, PCIe allocation and kernel-interface differences can cause boot stalls, freezes or data loss. Keep separate recovery media and avoid production systems.
+> **Version 0.4.8d8 is an unsigned research prerelease.** Hardware testing covers one reference system running macOS Tahoe 25G241, including one native eject and physical unplug/replug cycle. Firmware, PCIe allocation and kernel-interface differences can cause boot stalls, freezes or data loss. Keep separate recovery media and avoid production systems.
 
-[Download 0.4.8d7 and SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d7) · [Verify the package](docs/RELEASE.md) · [Check startup](docs/OPENCORE.md#startup047)
+[Download 0.4.8d8 and SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d8) · [Verify the package](docs/RELEASE.md) · [Check startup](docs/OPENCORE.md#startup047)
 
 ## 0.4.7 historical features · USB4 storage alongside Thunderbolt Bridge
 

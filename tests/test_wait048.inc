@@ -2,9 +2,10 @@
 static void waitTests048(){
     using early038::Lab;
     auto tick=[](){
-        assert(work078 && pending048==nowNS+2000000000ULL);
-        nowNS=pending048;pending048=0;
-        work078->cb(work078->obj,work078);
+        assert(work048 && pending048 && pending048<=nowNS+2000000000ULL);
+        if(pending048>nowNS)nowNS=pending048;
+        pending048=0;
+        work048->cb(work048->obj,work048);
     };
     auto test=[](Lab &e){
         e.prep.m->props["ASMNativeProfile"]=e.q.fabric.object<OSString>("poll040");
@@ -26,6 +27,21 @@ static void waitTests048(){
         p.config[0x9a]=0;p.config[0x74]=0;
     };
     auto stop=[](Lab &e){e.prep.stop(&e.nhi);e.started=false;};
+    {
+        Lab e;
+        e.prep.m->props["ASMNativeProfile"]=e.q.fabric.object<OSString>("poll040");
+        e.started=e.prep.start(&e.nhi);
+        assert(e.started && work048 && e.nhi.m->publications==1 && e.fw.commands.size()==2);
+        replay048::inject(e,1,replay048::Attached);
+        tick();
+        assert(e.prep.getProperty("ASM048AttachedWitness") &&
+               e.prep.m->counters["ASM048AttachedMask"]==2 &&
+               e.prep.m->texts["ASM048WaitState"]=="attached-monitoring");
+        detach(e,1);tick();tick();tick();
+        assert(!work048 && e.prep.m->texts["ASM048WaitState"]=="attached-departed" &&
+               e.prep.getProperty("ASM048Departed") && e.prep.getProperty("ASM048Bridges"));
+        if(work048){stop(e);tick();}
+    }
     for(unsigned mask:{1u,2u,3u}){
         Lab e;
         for(unsigned i=0;i<2;++i)if(mask&(1u<<i))replay048::inject(e,i,replay048::Attached);
@@ -39,23 +55,35 @@ static void waitTests048(){
         tick();tick();
         assert(e.prep.m->texts["ASM048WaitState"]=="attached" && e.fw.commands.empty());
         tick();
-        assert(!work078 && e.fw.commands.size()==2 && e.nhi.m->publications==1);
+        assert(work048 && e.fw.commands.size()==2 && e.nhi.m->publications==1);
         assert(published);duringPublish038=nullptr;
-        assert(e.prep.m->texts["ASM048WaitState"]=="offered" &&
+        assert(e.prep.m->texts["ASM048WaitState"]=="attached-monitoring" &&
                e.prep.getProperty("ASM048AttachedWitness") &&
                e.nhi.getProperty("ASMNativeReady")==kOSBooleanTrue && e.nhi.getProperty("TBTFlags"));
         Poll029::Reservation reservation{};
         assert(reservation.validate(&e.nhi) && reservation.attachedMask()==mask && reservation.attachedMatches(&e.nhi));
+        stop(e);tick();
     }
     {
-        Lab e;replay048::inject(e,1,replay048::Attached);test(e);tick();tick();
-        assert(e.prep.m->texts["ASM048WaitState"]=="attached" && work078);
+        Lab e;replay048::inject(e,1,replay048::Attached);test(e);tick();tick();tick();
+        assert(work048 && e.prep.m->texts["ASM048WaitState"]=="attached-monitoring");
+        detach(e,1);tick();assert(work048);tick();assert(work048);tick();
+        assert(!work048 && e.prep.m->texts["ASM048WaitState"]=="attached-departed");
+        assert(!e.prep.getProperty("ASM048AttachedWitness") && e.prep.m->counters["ASM048AttachedMask"]==2 &&
+               e.prep.getProperty("ASM048Departed") && e.prep.getProperty("ASM048Bridges"));
+        Poll029::Reservation reservation{};
+        assert(reservation.validate(&e.nhi) && reservation.departed048()==2 && reservation.attachedMask()==0);
+        assert(e.nhi.writes.empty() && !e.nhi.mappings && e.q.p[1].writes.empty());
+    }
+    {
+        Lab e;replay048::inject(e,1,replay048::Attached);test(e);tick();tick();tick();
+        assert(e.prep.m->texts["ASM048WaitState"]=="attached-monitoring" && work048);
         e.nhi.owner=&e.q.ctl;tick();
-        assert(work078 && e.fw.commands.empty() && e.prep.m->texts["ASM048WaitState"]=="waiting-provider-close" &&
-               e.prep.m->counters["ASM048ProviderOpen"]==1);
+        assert(work048 && e.fw.commands.size()==2 && e.prep.m->texts["ASM048WaitState"]=="attached-monitoring");
         e.nhi.owner=nullptr;tick();
-        assert(!work078 && e.fw.commands.size()==2 && e.nhi.m->publications==1 &&
-               e.prep.m->texts["ASM048WaitState"]=="offered");
+        assert(work048 && e.fw.commands.size()==2 && e.nhi.m->publications==1 &&
+               e.prep.m->texts["ASM048WaitState"]=="attached-monitoring");
+        stop(e);tick();
     }
     for(unsigned mask:{1u,2u,3u})for(bool late:{false,true})for(unsigned fault=0;fault<14;++fault){
         if(fault && mask==3)continue;
@@ -73,7 +101,7 @@ static void waitTests048(){
         q.h.m->props["ASMAutoDual078"]=kOSBooleanTrue;
         PeerTest061::Scene scene(q,mask==1?2:1,0,mask,fault,late);
         for(auto &p:q.p)assert(p.writes.empty());
-        if(fault)continue;
+        if(fault){stop(e);tick();continue;}
         assert(q.number("ASM048BootOffered")==mask && !q.number("ASM048BootReason1") && !q.number("ASM048BootReason2"));
         assert(q.number("ASM048BootTunnels")==mask && !q.number("ASMEmptyTunnels") &&
                q.number("ASM078State")==1 && !q.number("ASM078Reason"));
@@ -83,6 +111,7 @@ static void waitTests048(){
             scene.w.expect(scene.w.up,scene.w.us,true);
             scene.detach();
         }
+        stop(e);tick();
     }
     puts("048 boot tunnel: simulated two-plane handoff through HAL open, automatic wake, dual baseline and sibling probe passed.");
     unsigned attachedFaults=0;
@@ -109,7 +138,7 @@ static void waitTests048(){
             case 13:propertyFail038="ASMNativeReady";break;
         }
         tick();idle(e);
-        assert(!work078 && e.nhi.m->publications==0 && !e.nhi.getProperty("TBTFlags") &&
+        assert(!work048 && e.nhi.m->publications==0 && !e.nhi.getProperty("TBTFlags") &&
                !e.nhi.getProperty("ASMNativeReady") && e.nhi.writes.empty() && e.nhi.mappings==0);
         const unsigned expected=(fault<=5)?1:(fault>=6)?2:0;
         assert(e.fw.commands.size()==expected && e.prep.m->refs==1);
@@ -129,10 +158,10 @@ static void waitTests048(){
         e.prep.m->startFails=fault==2;
         test(e);
         fail078=false;
-        if(fault==1 || fault==2){assert(!e.started && !work078);continue;}
-        assert(e.started && work078 && e.prep.m->refs==2);
+        if(fault==1 || fault==2){assert(!e.started && !work048);continue;}
+        assert(e.started && work048 && e.prep.m->refs==2);
         if(fault==3){p.m->dtChildren.clear();for(unsigned i=0;i<91;++i)tick();
-            assert(!work078 && e.prep.m->texts["ASM048WaitState"]=="unverified");idle(e);continue;}
+            assert(!work048 && e.prep.m->texts["ASM048WaitState"]=="unverified");idle(e);continue;}
         tick();tick();
         assert(e.prep.m->counters["ASM048WaitMask"]==mask);
         if(mask==3){detach(e,0);tick();tick();tick();}
@@ -142,7 +171,7 @@ static void waitTests048(){
             if(fault==5)p.m->dtChildren.at(0)->m->entry++;
             if(fault==6)e.prep.m->inactive=true;
             if(fault==7)e.prep.m->otherParent=&e.q.p[0];
-            tick();idle(e);assert(!work078 && e.fw.commands.empty());continue;
+            tick();idle(e);assert(!work048 && e.fw.commands.empty());continue;
         }
         detach(e,j);
         if(fault==14)e.q.bridge[j].m->entry+=0x100;
@@ -180,9 +209,9 @@ static void waitTests048(){
             }
         }
         if((fault>=8 && fault<=20 && fault!=14) || fault==32){
-            for(unsigned i=0;work078 && i<91;++i)tick();
+            for(unsigned i=0;work048 && i<91;++i)tick();
             idle(e);assert(e.fw.commands.empty());
-            if(work078){stop(e);tick();}
+            if(work048){stop(e);tick();}
         }else{
             tick();tick();idle(e);assert(e.fw.commands.empty());
             tick();
@@ -200,7 +229,8 @@ static void waitTests048(){
                 assert(r.validate(&e.nhi) && r.departed048()==mask);
             }
         }
-        assert(!work078 && e.prep.m->refs==1);
+        assert(!work048 && e.prep.m->refs==1);
     }
+    assert(!work048 && !pending048);
     printf("048d7: %u deferred preparation scenarios passed.\n",count);
 }

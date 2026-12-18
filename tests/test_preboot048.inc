@@ -45,7 +45,7 @@ static void run() {
         bool ok=ports==0;
         unsigned sent=ok?2:step<=2?0:step==3?1:2;
         env.attempt(ok,sent,ok || step==5);
-        assert(env.passes==(ok?5:step));
+        assert(ok ? (env.passes==5 || env.passes==6) : env.passes==step);
         if(!ok){
             const char *expected=(t.flags&Online)?"online-property":
                 (t.flags&Slot)?"slot":(t.flags&Link)?"link":

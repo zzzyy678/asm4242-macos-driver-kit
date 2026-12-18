@@ -16,7 +16,7 @@
 | 如何观察两条网络连接 | [Flows047.hpp](Flows047.hpp) → [Control039.inc](Control039.inc) → [dual_status.py](../tools/dual_status.py) | [队列独立性](../tests/test_multiip047.inc) · [工具解码](../tests/test_dual_status.py) |
 | 如何公布双通道 | [Info.plist](Info.plist) → [Link076.inc](Link076.inc) | [链路宽度](../tests/test_link076.inc) |
 | 如何识别硬盘盒 | [Identity085.hpp](Identity085.hpp) → [PeerScope061.inc](PeerScope061.inc) → [Probe078.inc](Probe078.inc) | [身份](../tests/test_identity085.cpp) · [拒绝路径](../tests/test_refuse061.inc) |
-| 如何处理同口重插 | [Residue073.inc](Residue073.inc) → [Link080.inc](Link080.inc) | [占位项](../tests/test_residue073.inc) · [链路恢复](../tests/test_link080.inc) |
+| 空口启动后如何处理同口重插 | [Residue073.inc](Residue073.inc) → [Link080.inc](Link080.inc) | [占位项](../tests/test_residue073.inc) · [链路恢复](../tests/test_link080.inc) |
 | 网桥在线时能否接入存储 | [Network046.inc](Network046.inc) → [Bridge046.hpp](Bridge046.hpp) → [Probe078.inc](Probe078.inc) | [两种顺序](../tests/test_coexist046.inc) · [不同设备](../tests/test_storage046.inc) |
 | 如何识别另一口的存储隧道 | [Session078.hpp](Session078.hpp) → [Storage047.inc](Storage047.inc) → [Link080.inc](Link080.inc) | [双存储与混合切换](../tests/test_pair047.inc) |
 | USB 3 为什么能单独工作 | [InterruptPolicy.inc](InterruptPolicy.inc) → [UsbProbe.inc](UsbProbe.inc) → [UsbInterrupt.hpp](UsbInterrupt.hpp) | [端口映射](../profiles/README.md) |

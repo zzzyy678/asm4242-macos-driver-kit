@@ -483,26 +483,37 @@ static void pollOriginalIRQ(OSObject *){std::abort();}
 struct Trigger078 {
     void (*cb)(void *,void *);
     void *obj;
+    bool wait048;
 };
 using thread_call_t=Trigger078 *;
 static thread_call_t work078;
+static thread_call_t work048;
 static bool fail078;
 static uint64_t pending048;
+static uint64_t pending078;
 static const int THREAD_CALL_PRIORITY_USER=2;
 static thread_call_t thread_call_allocate_with_priority(void (*cb)(void *,void *),void *obj,int pri){
-    assert(!work078 && pri==2);
-    return fail078?nullptr:new Trigger078{cb,obj};
+    assert(pri==2);
+    bool wait=!strcmp(static_cast<OSObject *>(obj)->getMetaClass()->getClassName(),"ASM4242NativePrep");
+    assert(wait?!work048:!work078);
+    return fail078?nullptr:new Trigger078{cb,obj,wait};
 }
 static void thread_call_enter1_delayed(thread_call_t job,void *token,uint64_t due){
-    assert(job && token==job && (!work078 || (work078==job && !pending048)));
+    auto &work=job->wait048?work048:work078;
+    auto &pending=job->wait048?pending048:pending078;
+    assert(job && token==job && (!work || (work==job && !pending)));
     assert(due==nowNS+30000ULL*kMillisecondScale || due==nowNS+2000ULL*kMillisecondScale);
-    pending048=due;
-    work078=job;
+    pending=due;
+    work=job;
 }
-static void thread_call_free(thread_call_t job){assert(job && (!work078 || work078==job));delete job;work078=nullptr;pending048=0;}
+static void thread_call_free(thread_call_t job){
+    auto &work=job->wait048?work048:work078;
+    auto &pending=job->wait048?pending048:pending078;
+    assert(job && (!work || work==job));delete job;work=nullptr;pending=0;
+}
 static void run078(){
     nowNS+=30000000000ULL;
-    assert(work078 && pending048==nowNS);work078->cb(work078->obj,work078);assert(!work078);
+    assert(work078 && pending078==nowNS);work078->cb(work078->obj,work078);assert(!work078);
 }
 static unsigned prepRecords=0;
 static char prepRecord[160];

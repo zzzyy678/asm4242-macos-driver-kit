@@ -12,7 +12,7 @@ CHILDREN = 'IORegistryEntryChildren'
 CLASS = 'IOObjectClass'
 ENTRY = 'IORegistryEntryID'
 NAME = 'IORegistryEntryName'
-VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7')
+VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7', '0.4.8d8')
 
 
 def walk(n):

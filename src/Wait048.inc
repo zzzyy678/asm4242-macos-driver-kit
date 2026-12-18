@@ -1,8 +1,9 @@
     // Only the delayed work item mutates these observations. No borrowed
     // provider or device pointer is retained between invocations.
     Scope038::Witness048 prior048{};
-    unsigned port048=0,polls048=0,vacant048=0,unknown048=0,open048=0,ticks048=0;
-    bool confirmed048=false;
+    unsigned port048=0,polls048=0,vacant048=0,unknown048=0,open048=0,ticks048=0,arrival048=0;
+    bool confirmed048=false,attachedOffered048=false;
+    unsigned observeJobActive048=0;
     enum { Idle048, Working048, Stopped048 };
     unsigned lifecycle048=Idle048;
     bool allowed048(IOPCIDevice *p){
@@ -38,6 +39,28 @@
         if(!p || !allowed048(p)){if(!isInactive())state048("provider-unavailable");return false;}
         field048("ASM048Ticks",++ticks048);
         if(!profile048()){state048("profile-unavailable");return false;}
+        if(attachedOffered048){
+            auto status=S::observe048(p,prior048);
+            if(status==S::Replaced){state048("attached-replaced");return false;}
+            if(status==S::Present){
+                if(vacant048){vacant048=0;field048("ASM048EmptySamples",0);}
+                unknown048=0;state048("attached-monitoring");return true;
+            }
+            if(status==S::Unknown){
+                if(++unknown048>=90){state048("attached-monitor-timeout");return false;}
+                state048("attached-monitor-unknown");return true;
+            }
+            unknown048=0;
+            if(p->isOpen()){
+                state048("attached-gone-awaiting-close");return true;
+            }
+            field048("ASM048EmptySamples",++vacant048);
+            if(vacant048<3){state048("attached-gone-checking");return true;}
+            state048("attached-departure-validation");
+            if(recordAttachedDeparture048(p,prior048))return false;
+            if(++unknown048>=90){state048("attached-departure-refused");return false;}
+            state048("attached-departure-not-ready");return true;
+        }
         if(p->isOpen()){
             field048("ASM048ProviderOpen",1);
             state048("waiting-provider-close");
@@ -45,8 +68,9 @@
             return true;
         }
         field048("ASM048ProviderOpen",0);open048=0;
-        if(p->getProperty("ASMNativeReady")){state048("already-ready");return false;}
-        if(p->getProperty("TBTFlags")){state048("already-flagged");return false;}
+        const bool coldObserver=confirmed048 && !attachedOffered048 && !prior048.mask;
+        if(p->getProperty("ASMNativeReady") && !coldObserver){state048("already-ready");return false;}
+        if(p->getProperty("TBTFlags") && !coldObserver){state048("already-flagged");return false;}
         if(p->getProperty("Stage2_CM_Mode")){state048("legacy-mode");return false;}
         if(!confirmed048){
             if(++polls048>90){state048("unverified");return false;}
@@ -65,7 +89,25 @@
             state048("attached");
             return true;
         }
-        auto status=S::track048(p,prior048);
+        arrival048=0;
+        auto status=S::track048(p,prior048,&arrival048);
+        if(status==S::Arrived){
+            const unsigned mask=prior048.mask|arrival048;
+            Scope038::Witness048 arrived{};
+            if(!S::capture048(p,mask,arrived) || !arrived.complete() ||
+               (prior048.mask && !prior048.same(arrived))){
+                state048("arrival-unverified");
+                if(++unknown048>=90)return false;
+                return true;
+            }
+            if(!prepareAttached048(p,arrived)){
+                state048("arrival-refused");
+                return false;
+            }
+            prior048=arrived;attachedOffered048=true;arrival048=0;unknown048=0;
+            state048("attached-monitoring");
+            return true;
+        }
         if(status==S::Replaced || (vacant048 && status==S::Present)){
             state048("changed");return false;
         }
@@ -78,8 +120,8 @@
             }
             if(!prior048.same(current)){state048("attached-changed");return false;}
             bool ok=prepareAttached048(p,prior048);
-            state048(ok?"offered":"refused");
-            return false;
+            if(ok){attachedOffered048=true;state048("attached-monitoring");return true;}
+            state048("refused");return false;
         }
         if(status==S::Gone){
             S scope;
@@ -125,20 +167,41 @@
             OSSafeReleaseNULL(held);
             if(again){queue048(job);return;}
         }
+        IORegistryEntry *held=s->copyParentEntry(gIOServicePlane);
+        auto pci=OSDynamicCast(IOPCIDevice,held);
+        if(pci && pci->getProperty("ASM048ObserverActive")==kOSBooleanTrue)
+            pci->removeProperty("ASM048ObserverActive");
+        OSSafeReleaseNULL(held);
         thread_call_free(job);
+        __atomic_store_n(&s->observeJobActive048,0,__ATOMIC_RELEASE);
         s->release();
     }
     bool observe048(IOPCIDevice *pci,unsigned port){
-        if(port<1 || port>2 || !allowed048(pci) || !profile048() || pci->isOpen() ||
-           pci->getProperty("ASMNativeReady") || pci->getProperty("TBTFlags") ||
+        if(port>2 || !allowed048(pci) || !profile048() || pci->isOpen() ||
+           __atomic_load_n(&lifecycle048,__ATOMIC_ACQUIRE)!=Idle048 ||
+           (pci->getProperty("ASMNativeReady") && !publishedFlags) ||
+           (pci->getProperty("TBTFlags") && !publishedFlags) ||
            pci->getProperty("Stage2_CM_Mode"))return false;
+        unsigned idle=0;
+        if(!__atomic_compare_exchange_n(&observeJobActive048,&idle,1,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return false;
+        if(pci->getProperty("ASM048ObserverActive") ||
+           !pci->setProperty("ASM048ObserverActive",kOSBooleanTrue)){
+            __atomic_store_n(&observeJobActive048,0,__ATOMIC_RELEASE);return false;
+        }
         auto job=thread_call_allocate_with_priority(tick048,this,THREAD_CALL_PRIORITY_USER);
-        if(!job)return false;
-        if(!IOService::start(pci)){thread_call_free(job);return false;}
+        if(!job){pci->removeProperty("ASM048ObserverActive");__atomic_store_n(&observeJobActive048,0,__ATOMIC_RELEASE);return false;}
+        if(!IOService::start(pci)){thread_call_free(job);pci->removeProperty("ASM048ObserverActive");__atomic_store_n(&observeJobActive048,0,__ATOMIC_RELEASE);return false;}
         port048=port;
         field048("ASM048WaitPort",port);field048("ASM048Requests",0);
         state048("observing");
         retain();
         queue048(job);
         return true;
+    }
+    bool armEmpty048(IOPCIDevice *pci){
+        if(!pci || !allowed048(pci) || pci->isOpen())return false;
+        Scope038::Witness048 empty{};
+        if(!Scope038::Scope::capture048(pci,0,empty))return false;
+        prior048=empty;confirmed048=true;arrival048=0;polls048=0;
+        return observe048(pci,0);
     }
