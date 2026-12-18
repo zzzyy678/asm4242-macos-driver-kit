@@ -6,7 +6,7 @@
 
 ## 下载当前研究预发布版 v0.4.8d7
 
-在 GitHub Release v0.4.8d7 的 Assets 中下载 ZIP 和 SHA-256 文件。摘要校验通过后再继续。附件为未签名 x86_64 驱动，使用范围与限制见[参考结果](#build048)。
+在 GitHub Release v0.4.8d7 的 Assets 中下载 ZIP 和 SHA-256 文件。摘要校验通过后再继续。ZIP 在 kext 包内和根目录均附有 MIT 许可证文本。附件为未签名 x86_64 驱动，使用范围与限制见[参考结果](#build048)。
 
 ## 归档版本 v0.4.7
 
@@ -40,7 +40,7 @@ unzip -l ASM4242CM-0.4.8d7-x86_64.zip
 | 项目 | 0.4.8d7 参考结果 |
 |---|---|
 | Bundle ID | `dev.zzzyy678.ASM4242CM` |
-| ZIP SHA-256 | `bbb07dcc138ce746b2a86dce9d2ad16cd5b5c0d1fbcb66a647733a9a48d002be` |
+| ZIP SHA-256 | `59cf877943cd58005e948113f0326b2f62f81f4a5b2a9df9a561f69f76bd1c1b` |
 | Mach-O UUID | `439E7BE7-8BD5-3009-AD3C-BA2A2DDE5A3B` |
 | Mach-O SHA-256 | `09c42a9f75a596b434865fc6518def569d59993887f3c84a9e8a23edb06b617e` |
 | Info.plist SHA-256 | `c8f057bb8bbe5b762b4087916a440ffc450c2bcdf3038b4997efef50ec2ed6dc` |

@@ -75,4 +75,4 @@ make check
 
 ---
 
-独立兼容性研究，与 Apple、ASMedia 无隶属关系。分发范围见 [NOTICE](NOTICE.md)。
+项目原创内容采用 [MIT 许可证](LICENSE)。第三方材料的边界见 [NOTICE](NOTICE.md)。本项目与 Apple、ASMedia 无隶属关系。

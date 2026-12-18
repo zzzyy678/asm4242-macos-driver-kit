@@ -64,4 +64,4 @@ Run `make kext` to build the unsigned ZIP and checksum. The reference platform s
 
 [Compatibility and recovery](docs/COMPATIBILITY.md) · [Source guide](src/README.md) · [Storage tests](docs/STORAGE.md) · [Release checks](docs/RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-Independent research, unaffiliated with Apple or ASMedia. See [NOTICE](NOTICE.md) for distribution terms. Detailed lab notes are in Simplified Chinese.
+Original project material is licensed under the [MIT License](LICENSE). See [NOTICE](NOTICE.md) for third-party boundaries. This project is unaffiliated with Apple and ASMedia. Detailed lab notes are in Simplified Chinese.

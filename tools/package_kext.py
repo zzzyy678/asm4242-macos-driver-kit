@@ -1,4 +1,4 @@
-"""Build and archive the unsigned reference kext. Never install or upload it."""
+"""Build and archive the unsigned reference kext with its license notice."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -31,11 +31,17 @@ def check(info, binary, version):
             'Review package for private data or legacy metadata')
 
 
-def archive(info, binary):
+def archive(info, binary, license_text):
     data = BytesIO()
     with ZipFile(data, 'w') as bundle:
-        for name, payload, mode in [('Info.plist', info, 0o644), ('MacOS/ASM4242CM', binary, 0o755)]:
-            entry = ZipInfo('ASM4242CM.kext/Contents/' + name)
+        files = [
+            ('ASM4242CM.kext/Contents/Info.plist', info, 0o644),
+            ('ASM4242CM.kext/Contents/MacOS/ASM4242CM', binary, 0o755),
+            ('ASM4242CM.kext/Contents/Resources/LICENSE', license_text, 0o644),
+            ('LICENSE', license_text, 0o644),
+        ]
+        for name, payload, mode in files:
+            entry = ZipInfo(name)
             entry.create_system = 3
             entry.external_attr = (0o100000 | mode) << 16
             bundle.writestr(entry, payload, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -48,7 +54,14 @@ if __name__ == '__main__':
     info, binary = build()
     check(info, binary, version)
     require((info, binary) == build(), 'Independent builds differ')
-    package = archive(info, binary)
+    license_text = Path('LICENSE').read_bytes()
+    require(b'MIT License' in license_text and b'zzzyy678' in license_text,
+            'Missing MIT license notice')
+    package = archive(info, binary, license_text)
+    with ZipFile(BytesIO(package)) as bundle:
+        require(bundle.read('LICENSE') == license_text and
+                bundle.read('ASM4242CM.kext/Contents/Resources/LICENSE') == license_text,
+                'License notice missing from archive')
     target = Path('dist', f'ASM4242CM-{version}-x86_64.zip')
     target.parent.mkdir(exist_ok=True)
     digest = sha256(package).hexdigest()+'  '+target.name+'\n'

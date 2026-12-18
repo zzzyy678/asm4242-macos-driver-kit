@@ -12,7 +12,7 @@ else:
     names=[str(p) for p in Path('.').rglob('*') if p.is_file() and
            p.parts[0] not in {'build','dist','local'} and p.name!='.DS_Store']
 paths=set(names)-{str(manifest)}
-if not {'VERSION','src/Info.plist','README.md','tests/test_dual078.inc','tests/test_link080.inc','src/Link080.inc',
+if not {'VERSION','LICENSE','src/Info.plist','README.md','tests/test_dual078.inc','tests/test_link080.inc','src/Link080.inc',
         'src/Identity085.hpp','tools/package_kext.py','tools/test_identity.py','tests/test_identity085.cpp',
         'docs/assets/asm4242.svg','docs/COMPATIBILITY.md','tools/snapshot.sh','README.en.md',
         'docs/OPENCORE.md','tools/opencore.py','tools/oc_add.py','tools/test_usb_map.py',
