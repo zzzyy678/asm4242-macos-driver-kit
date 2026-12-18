@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="296" viewBox="0 0 1200 296" role="img" aria-labelledby="title desc">
+  <title id="title">ASM4242CM</title>
+  <desc id="desc">USB4 and Thunderbolt on x86 macOS. Two pairs of traces run from the controller to USB-C ports.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2="0.3">
+      <stop stop-color="#0b1522"/><stop offset="1" stop-color="#102d3e"/>
+    </linearGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="#7dc6de" opacity=".24"/>
+    </pattern>
+    <linearGradient id="die" x2="0.8" y2="1">
+      <stop stop-color="#23485b"/><stop offset="1" stop-color="#0a1622"/>
+    </linearGradient>
+    <g id="port">
+      <rect x="0" y="-24" width="112" height="48" rx="24" stroke="#b5ceda" fill="#0b1926" stroke-width="3"/>
+      <rect x="14" y="-6" width="84" height="12" rx="6" fill="#436578"/>
+      <path d="M26 0h62" stroke="#ddedf2" stroke-width="4" stroke-dasharray="3 4"/>
+    </g>
+    <path id="pads" d="M-60 0H60" stroke="#81a1b1" stroke-width="10" stroke-dasharray="5 5"/>
+    <g id="guide" fill="none" stroke="#345866" stroke-width="1.6">
+      <path d="M0 0h93l60-60h115l50-50h172M0 -10h89l60-60h114l50-50h200M0 -20h84l60-60h78l60-60h54"/>
+      <circle cx="490" cy="-110" r="4"/><circle cx="513" cy="-120" r="4"/><circle cx="336" cy="-140" r="4"/>
+    </g>
+  </defs>
+  <rect width="1200" height="296" rx="18" fill="url(#base)"/>
+  <rect x="530" width="660" height="296" fill="url(#dots)"/>
+  <use xlink:href="#guide" transform="translate(620 149)"/>
+  <use xlink:href="#guide" transform="translate(620 147) scale(1 -1)"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="16" letter-spacing="2" fill="#8ee9d6">
+    <path d="M58 64h28m-28 8h18" stroke="#65ebcf" stroke-width="4"/>
+    <text x="103" y="74">macOS  /  x86_64</text>
+  </g>
+  <g font-family="Helvetica Neue,Arial,sans-serif">
+    <text x="54" y="173" font-weight="700" font-size="88" letter-spacing="-1" fill="#f8fbff">ASM4242<tspan fill="#65ebcf">CM</tspan></text>
+    <text x="58" y="231" fill="#b9d0df" font-size="28">USB4 storage &amp; Thunderbolt Bridge</text>
+  </g>
+  <g transform="translate(777 148)">
+    <use xlink:href="#pads" y="-85"/><use xlink:href="#pads" y="85"/>
+    <use xlink:href="#pads" transform="rotate(90) translate(0 85)"/>
+    <use xlink:href="#pads" transform="rotate(90) translate(0 -85)"/>
+    <rect x="-80" y="-80" width="160" height="160" rx="11" fill="#0d1824" stroke="#7294aa" stroke-width="2"/>
+    <rect x="-68" y="-68" width="136" height="136" rx="7" fill="url(#die)"/>
+    <circle cx="-54" cy="-54" r="4" fill="#95b8c7"/>
+    <g font-family="Menlo,Consolas,monospace" fill="#dcf7ff" text-anchor="middle">
+      <text y="-6" font-size="22" font-weight="bold">ASM4242</text>
+      <text y="22" font-size="14" letter-spacing="3" fill="#8fbcce">USB4</text>
+    </g>
+    <g fill="none" stroke-width="3">
+      <path d="M90 -20h43l44-44H232M90 -10h48l44-44H232" stroke="#65ebcf"/>
+      <path d="M90 20h43l44 44H232M90 10h48l44 44H232" stroke="#80b4ff"/>
+    </g>
+    <use xlink:href="#port" x="230" y="-59"/><use xlink:href="#port" x="230" y="59"/>
+    <circle cx="362" cy="-59" r="5" fill="#65ebcf"/><circle cx="362" cy="59" r="5" fill="#80b4ff"/>
+  </g>
+</svg>

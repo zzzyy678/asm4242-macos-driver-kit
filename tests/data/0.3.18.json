@@ -1,0 +1,275 @@
+{
+  "1": {
+    "first": {
+      "control": {
+        "ASM078Offers": 1,
+        "ASM078State": 1,
+        "ASM078Used": 1,
+        "ASM080After": 0,
+        "ASM080Before": 0,
+        "ASM080Link": 0,
+        "ASM080Pm": 0,
+        "ASM080Port": 0,
+        "ASM080Result": 0,
+        "ASM080Slot": 0,
+        "ASM080Writes": 0,
+        "ASMPollFault": 0
+      },
+      "uplink": [
+        "UP0D"
+      ],
+      "widths": [
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          3,
+          8,
+          1
+        ]
+      ],
+      "classes": [
+        "IONVMeController",
+        "IOMedia",
+        "IOGUIDPartitionScheme",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOThunderboltSwitchUSB4",
+        "IOThunderboltSwitchUSB4",
+        "AppleThunderboltPCIUpAdapter",
+        "AppleThunderboltPCIDownAdapter",
+        "AppleThunderboltPCIDownAdapter"
+      ],
+      "volumes": 2,
+      "bluetooth": "On"
+    },
+    "replug": {
+      "control": {
+        "ASM078Offers": 2,
+        "ASM078State": 1,
+        "ASM078Used": 1,
+        "ASM080After": 3072,
+        "ASM080Before": 3088,
+        "ASM080Link": 4113,
+        "ASM080Pm": 0,
+        "ASM080Port": 1,
+        "ASM080Result": 5,
+        "ASM080Slot": 0,
+        "ASM080Writes": 1,
+        "ASMPollFault": 0
+      },
+      "uplink": [
+        "UP0D"
+      ],
+      "widths": [
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          3,
+          8,
+          1
+        ]
+      ],
+      "classes": [
+        "IONVMeController",
+        "IOMedia",
+        "IOGUIDPartitionScheme",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOThunderboltSwitchUSB4",
+        "IOThunderboltSwitchUSB4",
+        "AppleThunderboltPCIUpAdapter",
+        "AppleThunderboltPCIDownAdapter",
+        "AppleThunderboltPCIDownAdapter"
+      ],
+      "volumes": 2,
+      "bluetooth": "On"
+    }
+  },
+  "2": {
+    "first": {
+      "control": {
+        "ASM078Offers": 1,
+        "ASM078State": 1,
+        "ASM078Used": 2,
+        "ASM080After": 0,
+        "ASM080Before": 0,
+        "ASM080Link": 0,
+        "ASM080Pm": 0,
+        "ASM080Port": 0,
+        "ASM080Result": 0,
+        "ASM080Slot": 0,
+        "ASM080Writes": 0,
+        "ASMPollFault": 0
+      },
+      "uplink": [
+        "UP1D"
+      ],
+      "widths": [
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          3,
+          4,
+          2
+        ],
+        [
+          1,
+          4,
+          2
+        ]
+      ],
+      "classes": [
+        "IONVMeController",
+        "IOMedia",
+        "IOGUIDPartitionScheme",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOThunderboltSwitchUSB4",
+        "IOThunderboltSwitchUSB4",
+        "AppleThunderboltPCIUpAdapter",
+        "AppleThunderboltPCIDownAdapter",
+        "AppleThunderboltPCIDownAdapter"
+      ],
+      "volumes": 2,
+      "bluetooth": "On"
+    },
+    "replug": {
+      "control": {
+        "ASM078Offers": 2,
+        "ASM078State": 1,
+        "ASM078Used": 2,
+        "ASM080After": 3072,
+        "ASM080Before": 3088,
+        "ASM080Link": 4113,
+        "ASM080Pm": 0,
+        "ASM080Port": 2,
+        "ASM080Result": 5,
+        "ASM080Slot": 0,
+        "ASM080Writes": 1,
+        "ASMPollFault": 0
+      },
+      "uplink": [
+        "UP1D"
+      ],
+      "widths": [
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          3,
+          4,
+          2
+        ],
+        [
+          1,
+          4,
+          2
+        ]
+      ],
+      "classes": [
+        "IONVMeController",
+        "IOMedia",
+        "IOGUIDPartitionScheme",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOMedia",
+        "IOThunderboltSwitchUSB4",
+        "IOThunderboltSwitchUSB4",
+        "AppleThunderboltPCIUpAdapter",
+        "AppleThunderboltPCIDownAdapter",
+        "AppleThunderboltPCIDownAdapter"
+      ],
+      "volumes": 2,
+      "bluetooth": "On"
+    }
+  },
+  "bench": {
+    "port": 1,
+    "block": 4194304,
+    "segment": 2147483648,
+    "segments": [
+      {
+        "mode": "Write",
+        "part": 1,
+        "seconds": 0.878865169,
+        "MBps": 2443.47,
+        "flush": "F_FULLFSYNC"
+      },
+      {
+        "mode": "Write",
+        "part": 2,
+        "seconds": 0.8887344389999998,
+        "MBps": 2416.34,
+        "flush": "F_FULLFSYNC"
+      },
+      {
+        "mode": "Write",
+        "part": 3,
+        "seconds": 0.8871653770000001,
+        "MBps": 2420.61,
+        "flush": "F_FULLFSYNC"
+      },
+      {
+        "mode": "Read",
+        "part": 1,
+        "seconds": 0.7213816349999997,
+        "MBps": 2976.9,
+        "flush": null
+      },
+      {
+        "mode": "Read",
+        "part": 2,
+        "seconds": 0.7223544359999998,
+        "MBps": 2972.89,
+        "flush": null
+      },
+      {
+        "mode": "Read",
+        "part": 3,
+        "seconds": 0.7216228549999997,
+        "MBps": 2975.91,
+        "flush": null
+      }
+    ],
+    "counter_delta": {
+      "Bytes (Read)": 6442455040,
+      "Bytes (Write)": 6442897408,
+      "Errors (Read)": 0,
+      "Errors (Write)": 0,
+      "Retries (Read)": 0,
+      "Retries (Write)": 0
+    },
+    "total": {
+      "Write": 2426.75,
+      "Read": 2975.23
+    }
+  }
+}
