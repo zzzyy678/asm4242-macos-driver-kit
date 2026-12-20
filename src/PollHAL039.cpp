@@ -47,7 +47,7 @@ static bool board(IOPCIDevice *p){
     if(!p || p->isInactive() || p->getProperty("ASMNativeReady")!=kOSBooleanTrue ||
        p->getProperty("Stage2_CM_Mode") || p->getProperty("IOPCITunnelID") ||
        p->configRead32(0)!=0x24251b21U || p->configRead32(8)>>8!=0x0c0340U ||
-       !textIs(p,"acpi-path","IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P3@30000/UHI0@0"))
+       !textIs(p,"acpi-path",Board049::paths[8]))
         return false;
     OSObject *obj=p->copyProperty("TBTFlags");
     const auto flags=OSDynamicCast(OSData,obj);
@@ -518,7 +518,7 @@ public:
            getMetaClass()->getClassSize()!=sizeof(ASM4242PollHAL))return false;
         lock=IOLockAlloc();
         if(!lock)return false;
-        setProperty("ASMPollMode","0.4.8d10 standby");
+        setProperty("ASMPollMode","0.4.9d3 standby");
         return AppleThunderboltHALType4::start(device);
     }
     IOReturn enable() override {deny();return kIOReturnNotPermitted;}

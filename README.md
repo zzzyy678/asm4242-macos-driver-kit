@@ -11,6 +11,10 @@
 > [!WARNING]
 > **未签名研究版。** 实机验证限于 X870-I 参考拓扑、MacPro7,1 机型标识和 x86_64 macOS Tahoe 25G241。固件、PCIe 资源分配或内核布局差异可能导致卡启动、冻屏或数据丢失。请备份数据和 EFI，保留独立启动介质，避免在生产系统上使用。
 
+**开发版 0.4.9d3** 将驱动和配套 PCIe 规则的加载范围放宽至 **macOS 26.x（Darwin 25.x）**。已有配置需[同步更新两个条目](docs/OPENCORE.md#tahoe049)。其他小版本的内核布局和雷雳服务仍待验证。
+
+支持[跨主板只读检测和采集](docs/OPENCORE.md#discover049)，无需安装驱动。在目标机的源码目录运行 `python3 -B tools/topology.py`，查找本机 ASM4242 上行桥的 OpenCore 路径和两口的 PCIe 资源。双口空闲时可用 [capture_board.py](tools/capture_board.py) 生成候选资料，供离线复核。开发版尚未上机，自动接管仅对 X870-I 参考布局开放。
+
 ## 0.4.8d10 修复带盘热重启后的 USB 3 回落
 
 此前硬盘接着开机时两个卷可以正常挂载，安全弹出再插回后却可能长时间等待，最终通过 USB 3 挂载。新版在确认旧设备退出后重新检查目标口，恢复链路时保留系统的 L1 节能设置。
@@ -74,11 +78,11 @@
 make check
 ```
 
-交叉编译 x86_64，检查导入符号并运行 3,609 组集成场景、90 组带盘重插模拟、70 项 Python 单元测试、身份校验和历史测速复算。模拟器与[双路队列诊断](tools/dual_status.py)的结果交叉核对。可在 Apple Silicon 上运行。全程不加载驱动、不访问 EFI、不对磁盘测速。
+交叉编译 x86_64，检查导入符号并运行 3,610 组集成场景、90 组带盘重插模拟、100 项 Python 单元测试、[第二套主板模拟](docs/VALIDATION.md#profile049)、身份校验和历史测速复算。模拟器与[双路队列诊断](tools/dual_status.py)的结果交叉核对。可在 Apple Silicon 上运行。全程不加载驱动、不访问 EFI、不对磁盘测速。
 
 ### 编译驱动
 
-**0.4.8d10** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64 · [校验包和构建说明](docs/RELEASE.md)
+**当前源码 0.4.9d3** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64 · [发布版 0.4.8d10 校验与构建](docs/RELEASE.md)
 
 运行 `make kext` 即可生成单包和 SHA-256 校验文件。仍要求参考平台的 ACPI 路径、设备能力、PCIe 窗口和系统构建。完整 EFI、真实标识、Apple 驱动和固件均未随附。
 

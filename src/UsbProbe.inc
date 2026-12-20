@@ -26,8 +26,9 @@ static const char *prepareUsbCompletion(IOPCIDevice *pci, UInt8 msix) {
     auto mapping=pci->mapDeviceMemoryWithRegister(kIOPCIConfigBaseAddress0);
     if (!mapping) return "map";
     const char *result="layout";
-    if (mapping->getVirtualAddress() && layout.valid(mapping->getLength(),pci->configRead16(msix+2))
-        && inactiveIRQ()) {
+    if (mapping->getVirtualAddress() && layout.matches(mapping->getPhysicalAddress(),mapping->getLength(),
+        pci->configRead16(msix+2),Budget036::usbBar) &&
+        Scope038::Scope::usb049(pci) && inactiveIRQ()) {
         auto base=reinterpret_cast<volatile uint32_t *>(mapping->getVirtualAddress());
         bool wasEnabled=pci->setMemoryEnable(true);
         if ((pci->configRead16(kIOPCIConfigCommand)&2) && inactiveIRQ()) {

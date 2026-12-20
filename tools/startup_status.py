@@ -1,7 +1,7 @@
 """Read-only controller readiness check for the ASM4242CM reference board."""
 from collections import Counter
 import json
-import plistlib
+import topology
 import re
 import subprocess
 import sys
@@ -12,8 +12,8 @@ CHILDREN = 'IORegistryEntryChildren'
 CLASS = 'IOObjectClass'
 ENTRY = 'IORegistryEntryID'
 NAME = 'IORegistryEntryName'
-VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7', '0.4.8d8', '0.4.8d9', '0.4.8d10')
-REPLUG_VERSIONS = ('0.4.8d9', '0.4.8d10')
+VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7', '0.4.8d8', '0.4.8d9', '0.4.8d10', '0.4.9d1', '0.4.9d2', '0.4.9d3')
+REPLUG_VERSIONS = ('0.4.8d9', '0.4.8d10', '0.4.9d1', '0.4.9d2', '0.4.9d3')
 
 
 def walk(n):
@@ -108,21 +108,19 @@ def _replug(control):
 
 
 def inspect(version, root):
-    nodes = list(walk(root))
     result = dict(module=version, state='incomplete')
     if not version:
         return dict(result, state='module-missing')
     if version not in VERSIONS:
         return dict(result, state='other-version')
-    if root.get(CLASS) != 'IOPCIDevice' or root.get(NAME) != 'U4UP':
+    try:
+        root = topology.controller(root)[-1]
+        downstream, (usb, nhi) = topology.functions(root)
+    except ValueError:
         return result
-    ports = []
-    for name in ('U4P0', 'U4P1', 'UHI0'):
-        matches = [n for n in nodes if n.get(CLASS) == 'IOPCIDevice' and n.get(NAME) == name]
-        if len(matches) != 1:
-            return result
-        ports.append(matches[0])
-    nhi = ports.pop()
+    ports = downstream[:2]
+    nodes = list(walk(root))
+    counts = Counter(n[ENTRY] for n in nodes if type(n.get(ENTRY)) is int and 0 < n[ENTRY] < 2**64)
     result['native'] = nhi.get('ASMNativeReady') is True
     services = list(walk(nhi))
     controls = [n for n in services if n.get(CLASS) == 'ASM4242PollControl']
@@ -135,7 +133,6 @@ def inspect(version, root):
         out = _Observed(result)
         if not controls:
             out.update(state='controller-absent', nonempty_snapshots=mismatch)
-        counts = Counter(n[ENTRY] for n in nodes if type(n.get(ENTRY)) is int and 0 < n[ENTRY] < 2**64)
         ancestry = next(path for path in _paths(root) if path[-1] is nhi)
         out.observations = (None, None)
         if (len(ancestry) > 2 and ancestry[1].get(CLASS) == 'IOPCI2PCIBridge'
@@ -143,7 +140,7 @@ def inspect(version, root):
                 and all(type(n.get(ENTRY)) is int and counts[n[ENTRY]] == 1
                         and 'Terminate Reason' not in n for n in ancestry)):
             host = tuple((n.get(CLASS), n[ENTRY]) for n in ancestry)
-            live = version == '0.4.8d10' and len(controls) == 1
+            live = version in ('0.4.8d10', '0.4.9d1', '0.4.9d2', '0.4.9d3') and len(controls) == 1
             out.observations = tuple((host, _port_sample(p, counts, i in mismatch, live=live))
                                      for i, p in enumerate(ports, 1))
         if not controls:
@@ -163,14 +160,16 @@ def inspect(version, root):
     flags = ('ASMPollFault', 'ASMPollInvalid', 'ASMPollStalled', 'ASMPollRejected',
              'ASMPollDenied', 'ASM035TimerLost', 'ASM036BudgetReason',
              'ASM078WakeResult', 'ASM078Reason')
-    if (not result['native'] or len(down) != 2 or not p.get(ENTRY)
-            or not all(refs) or refs[0] == refs[1]
+    ids = tuple(n.get(ENTRY) for n in (root, *downstream, usb, nhi, p))
+    if (not result['native'] or len(down) != 2
+            or any(type(i) is not int or counts[i] != 1 for i in ids)
+            or any(type(i) is not int or not 0 < i < 2**64 for i in refs) or refs[0] == refs[1]
             or refs != [n.get('Thunderbolt Entry ID') for n in ports]
             or p.get('ASM078State') != 1 or any(p.get(k) != 0 for k in flags)
             or not p.get('ASMPollRunning') or p['ASMPollRunning'] != p.get('ASMPollWanted')
             or not isinstance(result['ticks'], int) or result['ticks'] <= 0):
         return dict(result, state='check-failed')
-    result.update(state='polling', identity=(nhi.get(ENTRY), p[ENTRY], *refs))
+    result.update(state='polling', identity=(*ids, *refs))
     return result
 
 
@@ -203,9 +202,7 @@ def read():
         return inspect(None, {})
     if len(versions) != 1:
         raise ValueError('ambiguous module')
-    raw = run('/usr/sbin/ioreg', '-r', '-a', '-l', '-n', 'U4UP')
-    roots = [r for r in plistlib.loads(raw) if r.get(CLASS) == 'IOPCIDevice'] if raw.strip() else []
-    return inspect(versions[0], roots[0] if len(roots) == 1 else {})
+    return inspect(versions[0], topology.load_registry())
 
 
 if __name__ == '__main__':
@@ -215,5 +212,5 @@ if __name__ == '__main__':
         result = compare(first, read())
         print(json.dumps(result, ensure_ascii=False))
         sys.exit(0 if result['state'] == 'ready' else 1)
-    except (OSError, ValueError, TypeError, plistlib.InvalidFileException, subprocess.SubprocessError) as error:
-        sys.exit('Unable to verify controller readiness. ' + str(error))
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        sys.exit('Unable to verify controller readiness.')

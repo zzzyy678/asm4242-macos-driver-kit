@@ -24,6 +24,16 @@ flowchart TD
 
 实线表示功能依赖，图中省略了中间的 IOPP、端口和电源服务。USB PD 供电独立于这三条数据路径。
 
+## 0.4.9d2 的主板识别
+
+[只读检测](../tools/topology.py)沿 IOService 父链寻找唯一的 `1b21:2421`。四个 `1b21:2423` 下行桥须位于同一总线，功能号都为 0。设备号 2 和 3 的子桥分别连接 xHCI 和 NHI。根 UID 来自 ACPI 根桥，每一跳只使用设备号和功能号。读取 `pcidebug` 与 `reg` 时会交叉核对。检测结果和固件操作分开处理。
+
+[板级采集](../tools/capture_board.py)在双口空闲时，用两次 IOService 读取核对桥、IOPP、端点和资源是否稳定。中间读取 IODeviceTree，将外口与各自的占位节点配对。注册表条目标识仅用于内存中的关联。工具按每个内部桥的普通内存窗口计算 BAR 偏移，允许地址间有空隙。生成候选资料后再用它复查两份 IOService 快照。
+
+[板级配置](../profiles/README.md)在构建时生成内核常量。启动检查和重插时都按同一套 ACPI 路径和 IOService 关联核对。驱动保留原来的 14 项早期记录和 18 项资源记录布局。上行桥固定占用记录中的槽位 3，板级描述决定实际向上核对的层数。每减少一级上级桥，对应的设备和 IOPP 两个槽位必须为零。实际存在的每一级都要核对，运行中缺失父节点会被拒绝。
+
+[构建脚本](../tools/prepare.py)从已审核资料生成 UXHC 端口映射，并在 Apple xHCI、中断策略及映射的父节点匹配中同时要求 `pcidebug` 与 `assigned-addresses` 一致。发出 USB 中断配置请求前，[usb049](../src/PrepScope039.hpp)单独核对 xHCI 的地址、BAR 和上级桥，避免依赖 NHI 的匹配先后顺序。探测还会检查 MMIO 映射的物理地址和长度。若启动早期属性尚未发布，新增匹配条件可能阻止 USB 服务接管，需实机验证。未审核主板的检测结果不会作为 kext 的输入。
+
 ## 1. 在 Apple 枚举前准备硬件
 
 - **USB 3**。匹配配置见 [Info.plist](../src/Info.plist)。[InterruptPolicy.inc](../src/InterruptPolicy.inc) 在设备尚未打开时请求一个 MSI-X 中断。针对这台板上的完成事件，[UsbProbe.inc](../src/UsbProbe.inc) 和 [UsbInterrupt.hpp](../src/UsbInterrupt.hpp) 检查拓扑、表长、掩码、未决位及空闲状态后，让第二个空表项复用已分配的消息并读回验证。探测结束后交给 Apple xHCI。此流程会写硬件，对新板型必须重新验证。

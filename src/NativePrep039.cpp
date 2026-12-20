@@ -17,10 +17,10 @@ class ASM4242NativePrep : public IOService {
     OSDeclareDefaultStructors(ASM4242NativePrep)
     OSData *publishedFlags=nullptr;
     static bool eligible(IOPCIDevice *pci){
-        if(!pci || pci->isInactive() || pci->isOpen() ||
+        if(!Board049::reviewed || !pci || pci->isInactive() || pci->isOpen() ||
            pci->getProperty("ASMNativeReady") || pci->getProperty("Stage2_CM_Mode"))return false;
         auto path=OSDynamicCast(OSString,pci->getProperty("acpi-path"));
-        if(!path || !path->isEqualTo("IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P3@30000/UHI0@0"))
+        if(!path || !path->isEqualTo(Board049::paths[8]))
             return false;
         auto bus=pci->getProvider();
         auto dp=bus?OSDynamicCast(IOPCIDevice,bus->getProvider()):nullptr;
@@ -79,9 +79,9 @@ class ASM4242NativePrep : public IOService {
         if(!recovering && !IOService::start(owner))return refused("service-start");
         setProperty("ASMNativeStage","topology checked");
         if(getProperty("ASMNativeHandoff")!=kOSBooleanTrue)return !recovering;
-        IORegistryEntry *sb=IORegistryEntry::fromPath("IOACPIPlane:/_SB");
+        IORegistryEntry *sb=IORegistryEntry::fromPath(Board049::firmware);
         auto acpi=OSDynamicCast(IOACPIPlatformDevice,sb);
-        const bool ready=acpi && acpi->validateObject("M625")==kIOReturnSuccess &&
+        const bool ready=acpi && acpi->validateObject(Board049::method)==kIOReturnSuccess &&
             asm_native::handshake([&](uint32_t command,uint32_t &reply){
                 OSNumber *cmd=OSNumber::withNumber(command,32);
                 OSNumber *timeout=OSNumber::withNumber(1000,32);
@@ -89,7 +89,7 @@ class ASM4242NativePrep : public IOService {
                 bool send=cmd && timeout && (!recovering || (check() && allowed048(pci)));
                 if(!send && recovering && !reason)reason="departure-changed";
                 if(send)++requests;
-                bool ok=send && acpi->evaluateObject("M625",&result,args,2)==kIOReturnSuccess;
+                bool ok=send && acpi->evaluateObject(Board049::method,&result,args,2)==kIOReturnSuccess;
                 auto value=OSDynamicCast(OSNumber,result);
                 ok=ok && value;
                 if(ok)reply=value->unsigned32BitValue();
@@ -159,12 +159,12 @@ class ASM4242NativePrep : public IOService {
         if(!attached.complete() || !check())return refused("witness");
         setProperty("ASMNativeStage","attached topology checked");
         if(getProperty("ASMNativeHandoff")!=kOSBooleanTrue)return refused("handoff-disabled");
-        IORegistryEntry *sb=IORegistryEntry::fromPath("IOACPIPlane:/_SB");
+        IORegistryEntry *sb=IORegistryEntry::fromPath(Board049::firmware);
         auto acpi=OSDynamicCast(IOACPIPlatformDevice,sb);
         if(alreadyPublished){
             while(pass<7 && !reason)if(!check())break;
         }
-        const bool ready=alreadyPublished ? (!reason && scope.readyAttached(7)) : (acpi && acpi->validateObject("M625")==kIOReturnSuccess &&
+        const bool ready=alreadyPublished ? (!reason && scope.readyAttached(7)) : (acpi && acpi->validateObject(Board049::method)==kIOReturnSuccess &&
             asm_native::handshake([&](uint32_t command,uint32_t &reply){
                 OSNumber *cmd=OSNumber::withNumber(command,32);
                 OSNumber *timeout=OSNumber::withNumber(1000,32);
@@ -172,7 +172,7 @@ class ASM4242NativePrep : public IOService {
                 bool send=cmd && timeout && check() && allowed048(pci);
                 if(!send && !reason)reason="attached-changed";
                 if(send)++requests;
-                bool ok=send && acpi->evaluateObject("M625",&result,args,2)==kIOReturnSuccess;
+                bool ok=send && acpi->evaluateObject(Board049::method,&result,args,2)==kIOReturnSuccess;
                 auto value=OSDynamicCast(OSNumber,result);
                 ok=ok && value;
                 if(ok)reply=value->unsigned32BitValue();
@@ -244,7 +244,7 @@ class ASM4242NativePrep : public IOService {
     }
 public:
     bool start(IOService *owner) override {
-        return prepare048(owner,false);
+        return Board049::reviewed && prepare048(owner,false);
     }
     void stop(IOService *owner) override {
         if(!isInactive()){

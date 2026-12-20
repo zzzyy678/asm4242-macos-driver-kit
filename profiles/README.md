@@ -8,6 +8,21 @@
 | 外置存储 | USB4 NVMe 硬盘盒搭载 512 GB SSD，另测一只 USB 3 硬盘盒 |
 | 对端 | MacBook Air，使用系统雷雳网桥 |
 
+开发版 0.4.9d3 的[加载范围](../docs/OPENCORE.md#tahoe049)为 x86_64 macOS 26.x。表中列出早期实测环境，换系统构建后仍需复核内核组件。
+
+## 0.4.9d2 起的板级资料
+
+[X870-I.json](X870-I.json) 是当前唯一经过审核的参考布局。构建脚本通过 [board_profile.py](../tools/board_profile.py) 验证内容摘要、地址范围、父子窗口和同级冲突，在临时目录生成 `Board049.hpp`。同一份描述也提供 OpenCore 上行桥路径。刷新源码清单不会批准新的固件配置。
+
+- `uid` 是 PCI 根 UID，`root_location` 是注册表根节点的位置，`bus` 是起始总线。三者独立核对。
+- `bridges` 先列出从根到 ASM4242 上行桥的一至四跳，再按设备号列出四个下行桥。每行依次为 ACPI 名、厂商与设备 ID、设备号、功能号、次级和末级总线号、普通内存偏移与大小、可预取内存偏移与大小、I/O 基址与长度。内存以 MiB 为单位，相对 `mmio` 和 `prefetch` 计算。I/O 以字节为单位。地址字符串使用十六进制。
+- `capabilities` 按桥、xHCI、NHI 排列。每行是 PCI Express、设备、链路、插槽四项能力。
+- `bar_offsets` 的第一组为 xHCI 的一个 BAR，第二组为 NHI 的两个 BAR。每项表示相对各自内部桥普通内存窗口起点的字节偏移，使用十六进制字符串。允许间隔，检查对齐、越界和重叠。
+- `usb.model` 指定机型标识。`usb.ports` 的四行分别记录端口标签、端口号、连接器类型。两个 SS/HS 配对各自的类型须一致。构建时生成 UXHC 映射，并与下方的独立样本比对。
+- `firmware`、`nhi`、`placeholders` 描述固件入口、NHI 和空口占位节点。其他机型需要单独核对固件协议、USB 布线与映射、PCIe 预留和启动时序。主板名、设备 ID 或路径一致都无法独立证明兼容。
+
+要核对其他机器，请先运行[只读检测和采集](../docs/OPENCORE.md#discover049)。采集结果中的 `firmware` 和 `usb` 均为 `null`，不会继承参考板设置。`mmio_limit` 与 `prefetch_limit` 仅记录本次观察到的最上级桥窗口末端（起点加长度），无法推算整机的可用余量。[两跳模拟](../tests/test_other049.cpp)不带固件入口，仅供宿主测试。原始 IORegistry 和 EFI 含机器专属信息，请保存在仓库忽略的 `local/` 中。
+
 ## 启动前提
 
 首次配置时保持两个口空闲。按[就绪检查](../docs/OPENCORE.md#startup047)确认控制器接管后再逐个接入设备。0.4.8d10 的[带盘热重启与重插](../docs/VALIDATION.md#l1048)实测覆盖 2 号口单盘。0.4.7 的[混合接入实测](../docs/VALIDATION.md#coexist047)采用空口启动，随后接入一只 USB4 硬盘盒和一台网络对端。

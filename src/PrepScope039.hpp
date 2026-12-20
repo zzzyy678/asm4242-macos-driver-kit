@@ -10,28 +10,19 @@ using Budget036::U;
 using Budget036::Word;
 using Budget036::Identity;
 constexpr char key[]="ASM040PreparedIDs";
-constexpr char root[]="IOACPIPlane:/_SB/PCI0@0/GPP7@20001";
-#define ASM038_ROOT "IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0"
-#define ASM038_PATH ASM038_ROOT "/DP00@0/U4UP@0"
-constexpr const char *paths[]={
-    root,ASM038_ROOT,ASM038_ROOT "/DP00@0",ASM038_PATH,
-    ASM038_PATH "/U4P0@0",ASM038_PATH "/U4P1@10000",
-    ASM038_PATH "/U4P2@20000",ASM038_PATH "/U4P3@30000",
-    ASM038_PATH "/U4P3@30000/UHI0@0"
-};
-#undef ASM038_PATH
-#undef ASM038_ROOT
+using Board049::paths;
+using Budget036::firstBridge;
 constexpr unsigned slots[]={0,1,2,3,4,5,6,7,8,9,10,11,15,17};
 struct Stamp {
     U values[14];
     bool bind(unsigned index,U value){
-        if(!value || index>=14 || values[index])return false;
+        if(!value || index>=14 || !Budget036::used(slots[index]) || values[index])return false;
         for(U item:values)if(item==value)return false;
         values[index]=value;
         return true;
     }
     bool same(const Stamp &other)const{
-        for(unsigned i=0;i<14;++i)if(!values[i] || values[i]!=other.values[i])return false;
+        for(unsigned i=0;i<14;++i)if(Budget036::used(slots[i])!=bool(values[i]) || values[i]!=other.values[i])return false;
         return true;
     }
 };
@@ -62,7 +53,7 @@ class Scope final {
             return s;
         }
         bool valid()const{
-            if(n!=11)return false;
+            if(n!=11-2*firstBridge)return false;
             for(unsigned i=0;i<n;++i)if(entries[i]->isInactive() ||
                 (i && entries[i-1]->getProvider()!=entries[i]))return false;
             return true;
@@ -148,13 +139,13 @@ class Scope final {
         if(online>(witness?3u:2u) || (cold && online))return false;
         if(!hardware(p,8,0x24251b21,0x0c0340) || p->getDeviceNumber() || p->getFunctionNumber() ||
            p->getProperty("ranges") || p->getProperty("IOPCIHPType") || p->getProperty(Budget036::tag) ||
-           p->getProperty("IOPCITunnelLinkChange") || !text(p,"pcidebug","124:0:0") ||
+           p->getProperty("IOPCITunnelLinkChange") || !text(p,"pcidebug",Board049::endpoints[1]) ||
            !bytes(p,"assigned-addresses",Budget036::nhiBars,sizeof(Budget036::nhiBars)) ||
            !s.bind(13,p->getRegistryEntryID()))return false;
         Chain chain(p);
         if(!bus(chain.up(),12,s))return false;
         auto down=OSDynamicCast(IOPCIDevice,chain.up());
-        for(unsigned n=4;n>0;--n){
+        for(unsigned n=4;n>firstBridge;--n){
             auto iopp=chain.up();
             if(!bus(iopp,7+n,s) || (n==4 && !ports(iopp,down,s,cold,online)))return false;
             if(!bridge(OSDynamicCast(IOPCIDevice,chain.up()),n-1,s))return false;
@@ -167,6 +158,22 @@ class Scope final {
     bool failed=false;
 public:
 #include "Witness048.inc"
+    // The USB interrupt probe can run before the NHI. Use its own provider
+    // chain and the reviewed BAR, without waiting on the other functions.
+    __attribute__((noinline)) static bool usb049(IOPCIDevice *p){
+        if(!Board049::reviewed || !p || p->isInactive() || p->isOpen() ||
+           p->getDeviceNumber() || p->getFunctionNumber() || p->getProperty("IOPCITunnelID") ||
+           p->getProperty("IOPCITunnelled") || !text(p,"pcidebug",Board049::endpoints[0]) ||
+           !bytes(p,"assigned-addresses",Budget036::usbBar,sizeof(Budget036::usbBar)))return false;
+        Chain chain(p);
+        Stamp s{};
+        if(!s.bind(13,p->getRegistryEntryID()) || !bus(chain.up(),12,s) ||
+           !bridge(OSDynamicCast(IOPCIDevice,chain.up()),6,s))return false;
+        for(unsigned n=4;n>firstBridge;--n){
+            if(!bus(chain.up(),7+n,s) || !bridge(OSDynamicCast(IOPCIDevice,chain.up()),n-1,s))return false;
+        }
+        return chain.valid() && !p->isOpen();
+    }
     // Once a match changes, do not issue another firmware request on the
     // strength of a subsequent, coincidentally good observation.
     __attribute__((noinline)) bool check(IOPCIDevice *p,unsigned limit=5){
@@ -254,7 +261,7 @@ public:
             unsigned *departed=nullptr,Witness048 *attached=nullptr){
         if(!pci || pci->isInactive() || !id.complete())return false;
         Stamp expected{};
-        for(unsigned k=0;k<14;++k)if(!expected.bind(k,id.id[slots[k]]))return false;
+        for(unsigned k=0;k<14;++k)if(Budget036::used(slots[k]) && !expected.bind(k,id.id[slots[k]]))return false;
         OSIterator *it=pci->getChildIterator(gIOServicePlane);
         if(!it)return false;
         bool ok=true,found=false;

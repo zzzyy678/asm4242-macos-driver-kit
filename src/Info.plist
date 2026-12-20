@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>KEXT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.4.8d10</string>
+	<string>0.4.9d3</string>
 	<key>CFBundleVersion</key>
-	<string>0.4.8d10</string>
+	<string>0.4.9d3</string>
 	<key>IOKitPersonalities</key>
 	<dict>
 		<key>ASM4242InterruptPolicy</key>
@@ -53,99 +53,6 @@
 			<integer>5500</integer>
 			<key>IOProviderClass</key>
 			<string>IOPCIDevice</string>
-		</dict>
-		<key>MacPro7,1-UXHC</key>
-		<dict>
-			<key>CFBundleIdentifier</key>
-			<string>com.apple.driver.AppleUSBHostMergeProperties</string>
-			<key>IOClass</key>
-			<string>AppleUSBHostMergeProperties</string>
-			<key>IOParentMatch</key>
-			<dict>
-				<key>IOPropertyMatch</key>
-				<dict>
-					<key>IOName</key>
-					<string>pci1b21,2426</string>
-				</dict>
-			</dict>
-			<key>IOProbeScore</key>
-			<integer>5000</integer>
-			<key>IOProviderClass</key>
-			<string>AppleUSBXHCIPCI</string>
-			<key>IOProviderMergeProperties</key>
-			<dict>
-				<key>kUSBMuxEnabled</key>
-				<true/>
-				<key>port-count</key>
-				<data>
-				BAAAAA==
-				</data>
-				<key>ports</key>
-				<dict>
-					<key>SS01</key>
-					<dict>
-						<key>UsbConnector</key>
-						<integer>10</integer>
-						<key>port</key>
-						<data>
-						AQAAAA==
-						</data>
-						<key>usb-port-number</key>
-						<data>
-						AQAAAA==
-						</data>
-						<key>usb-port-type</key>
-						<integer>10</integer>
-					</dict>
-					<key>SS02</key>
-					<dict>
-						<key>UsbConnector</key>
-						<integer>10</integer>
-						<key>port</key>
-						<data>
-						AgAAAA==
-						</data>
-						<key>usb-port-number</key>
-						<data>
-						AgAAAA==
-						</data>
-						<key>usb-port-type</key>
-						<integer>10</integer>
-					</dict>
-					<key>HS01</key>
-					<dict>
-						<key>UsbConnector</key>
-						<integer>10</integer>
-						<key>port</key>
-						<data>
-						AwAAAA==
-						</data>
-						<key>usb-port-number</key>
-						<data>
-						AwAAAA==
-						</data>
-						<key>usb-port-type</key>
-						<integer>10</integer>
-					</dict>
-					<key>HS02</key>
-					<dict>
-						<key>UsbConnector</key>
-						<integer>10</integer>
-						<key>port</key>
-						<data>
-						BAAAAA==
-						</data>
-						<key>usb-port-number</key>
-						<data>
-						BAAAAA==
-						</data>
-						<key>usb-port-type</key>
-						<integer>10</integer>
-					</dict>
-				</dict>
-			</dict>
-			<key>model</key>
-			<string>MacPro7,1</string>
 		</dict>
 		<key>ASM4242NativePrep</key>
 		<dict>

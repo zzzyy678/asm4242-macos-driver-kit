@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from prepare import BUNDLE, metadata, require
+from prepare import BUNDLE, bundle_info, metadata, require
 
 
 def build():
@@ -24,7 +24,7 @@ def build():
 
 
 def check(info, binary, version):
-    require(info == Path('src/Info.plist').read_bytes() and BUNDLE.encode()+b'\0' in binary
+    require(info == bundle_info() and BUNDLE.encode()+b'\0' in binary
             and version.encode()+b'\0' in binary, 'Unexpected metadata')
     forbidden = [b'/users/', b'github', b'.local.json', b'profile085.inc']
     require(not any(s in info.lower() or s in binary.lower() or s in binary for s in forbidden),

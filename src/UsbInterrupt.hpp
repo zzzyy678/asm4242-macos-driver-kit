@@ -6,6 +6,9 @@
 // Only a stopped, unopened controller is eligible, before MSI-X is enabled.
 struct UsbInterruptLayout {
     uint32_t table, pending;
+    bool matches(uint64_t physical, uint64_t bytes, uint16_t msix, const uint32_t (&bar)[5]) const {
+        return physical && !bar[1] && !bar[3] && physical==bar[2] && bytes==bar[4] && valid(bytes,msix);
+    }
     bool valid(uint64_t bytes, uint16_t msix) const {
         return msix==7 && bytes==0x8000 && !(table&7) && !(pending&7) &&
             table>=0x1000 && pending>=0x1000 && table<=bytes-128 && pending<=bytes-8 &&

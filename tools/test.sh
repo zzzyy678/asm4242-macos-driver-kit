@@ -21,6 +21,8 @@ python3 -B tools/test_identity.py
 python3 -B tools/test_usb_map.py
 python3 -B tests/test_oc_add.py
 python3 -B tests/test_opencore.py
+python3 -B tests/test_topology.py
+python3 -B tests/test_capture_board.py
 python3 -B tools/check_evidence.py
 python3 -B tests/test_bridge_status.py
 python3 -B tests/test_dual_status.py

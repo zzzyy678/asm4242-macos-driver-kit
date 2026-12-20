@@ -33,7 +33,7 @@
            !Poll029::textIs(hal,"CFBundleIdentifier","dev.zzzyy678.ASM4242CM") ||
            !Poll029::textIs(hal,"ASMPCIProfile","hold-035") ||
            !Poll029::textIs(hal,"Hardware Owner","AppleThunderboltNHI") ||
-           !Poll029::textIs(pci,"acpi-path","IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P3@30000/UHI0@0") ||
+           !Poll029::textIs(pci,"acpi-path",Board049::paths[8]) ||
            pci->getProperty("ASMNativeReady")!=kOSBooleanTrue ||
            pci->getProperty("Stage2_CM_Mode") || pci->getProperty("IOPCITunnelID"))return false;
         if(!named(root,"IOThunderboltSwitchUSB4") || !same(root,"Route String",0) ||

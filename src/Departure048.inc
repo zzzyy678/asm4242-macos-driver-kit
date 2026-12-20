@@ -8,7 +8,10 @@ struct Witness048 {
     bool complete()const{
         if(!mask || mask>3)return false;
         U all[18]{};unsigned n=0;
-        for(U value:host.values)if(value)all[n++]=value;else return false;
+        for(unsigned i=0;i<14;++i){
+            if(Budget036::used(slots[i])!=bool(host.values[i]))return false;
+            if(host.values[i])all[n++]=host.values[i];
+        }
         for(unsigned i=0;i<2;++i){
             if(!children[i] || !bridges[i] || !emptyBridges[i] || bridges[i]!=emptyBridges[i])return false;
             if(mask&(1u<<i)){
@@ -20,7 +23,7 @@ struct Witness048 {
             all[n++]=children[i];all[n++]=bridges[i];
         }
         for(unsigned i=0;i<n;++i)for(unsigned j=0;j<i;++j)if(all[i]==all[j])return false;
-        return n==18;
+        return n==18-2*firstBridge;
     }
     bool same(const Witness048 &b)const{
         if(mask!=b.mask || !host.same(b.host))return false;

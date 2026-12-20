@@ -1,5 +1,22 @@
 # 变更记录
 
+## 0.4.9d3 · 开发中
+
+- 编译最低目标改为 macOS 26.0。[OpenCore 驱动和 PCIe 规则](docs/OPENCORE.md#tahoe049)同时覆盖 Darwin 25.x，取消对单一系统构建号的要求。
+- 配置工具可迁移原先限定 25.6.0 的完整规则。保留硬件、架构、内核组件和规则内容核验。其他系统构建的雷雳服务仍待实机验证。
+
+## 0.4.9d2 · 开发记录
+
+- [板级采集](docs/OPENCORE.md#discover049)交叉核对两次 IOService 和一次 IODeviceTree 记录。检查根桥、端点、空口占位和资源变化。缺少预留时只记录可确认的现状。
+- [板级资料](profiles/README.md)支持非连续 BAR 偏移和独立 USB 布线。构建时生成 UXHC 映射，按 PCI 地址与 BAR 限定 xHCI 匹配。中断探测前复核映射地址与长度。
+- [两跳主板模拟](docs/VALIDATION.md#profile049)使用采集结果运行驱动检查。其他主板的固件操作仍未开放。尚未上机，公开下载仍为 0.4.8d10。
+
+## 0.4.9d1 · 开发记录
+
+- [只读检测](docs/OPENCORE.md#discover049)按 PCI 父链、设备功能和内部端点识别 ASM4242，计算实际的 OpenCore 路径。可单独核对配置副本中的上行桥标记。
+- [板级资料](profiles/X870-I.json)统一生成 OpenCore 路径、内核拓扑检查、资源窗口、BAR 与双向关联路径。USB 中断配置前新增归属检查。启动状态工具不再依赖 U4UP、U4P0、U4P1 和 UHI0 名称。
+- [离线验证](docs/VALIDATION.md#profile049)覆盖参考机和一套两跳模拟主板。尚未在实机加载本版。公开下载仍为 0.4.8d10。
+
 ## [0.4.8d10](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · 2026-12-20 · 研究版
 
 - 在运行中重插时核对桥的 L1 能力和系统策略。确认旧端点已退出且目标口空闲后，保留 L1，只清除链路禁用位。链路已启用时不写寄存器。

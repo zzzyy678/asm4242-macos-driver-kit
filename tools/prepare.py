@@ -1,6 +1,8 @@
 """Materialize source in a disposable directory, without editing the checkout."""
+from copy import deepcopy
 from pathlib import Path
-import plistlib, shutil, sys
+import plistlib, shutil, struct, sys
+from board_profile import REFERENCE, render
 
 def require(ok, message):
     if not ok:
@@ -8,7 +10,7 @@ def require(ok, message):
 
 BUNDLE='dev.zzzyy678.ASM4242CM'
 
-def metadata():
+def assemble():
     require(not Path('src/Profile085.inc').exists(), 'Unexpected generated profile in source')
     info=plistlib.loads(Path('src/Info.plist').read_bytes())
     version=Path('VERSION').read_text().strip()
@@ -21,32 +23,49 @@ def metadata():
     drivers=info['IOKitPersonalities']
     apple={
         'ASM4242NativeASMedia':'com.apple.driver.usb.AppleUSBXHCIPCI',
-        'MacPro7,1-UXHC':'com.apple.driver.AppleUSBHostMergeProperties',
     }
     own={'ASM4242InterruptPolicy','ASM4242NativePrep','ASM4242PCIHoldDown',
          'ASM4242PCIHoldUp','ASM4242PollControl','ASM4242PollHAL'}
     require(set(drivers)==own | set(apple), 'Unexpected driver set')
     for name, driver in drivers.items():
         require(driver['CFBundleIdentifier']==apple.get(name,BUNDLE), 'Unexpected owner for '+name)
-    # The reference is build-time data only. The single kext carries its own map.
+    # Validate the generated wiring against the independent, previously tested
+    # map before applying the narrower PCI match to the packaged copy.
     reference=Path('profiles/USBMap-UXHC.kext/Contents/Info.plist')
     maps=plistlib.loads(reference.read_bytes())['IOKitPersonalities']
-    uxhc=drivers['MacPro7,1-UXHC']
-    require(uxhc.get('IOParentMatch')=={'IOPropertyMatch':{'IOName':'pci1b21,2426'}} and
-            uxhc.get('IOProviderClass')=='AppleUSBXHCIPCI' and uxhc.get('model')=='MacPro7,1' and
-            uxhc.get('IOClass')=='AppleUSBHostMergeProperties', 'Unexpected USB map scope')
-    require(plistlib.dumps(maps)==plistlib.dumps({'MacPro7,1-UXHC':uxhc}),
+    uxhc=deepcopy(REFERENCE.usb)
+    require(uxhc is not None, 'Missing reviewed USB wiring')
+    name=uxhc['model']+'-UXHC'
+    require(plistlib.dumps(maps)==plistlib.dumps({name:uxhc}),
             'Embedded USB map differs from reference')
+    target={'pcidebug':REFERENCE.endpoints[0], 'assigned-addresses':struct.pack('<5I',*REFERENCE.bars[0])}
+    for driver in ('ASM4242InterruptPolicy','ASM4242NativeASMedia'):
+        item=drivers[driver]
+        require(item.get('IOProviderClass')=='IOPCIDevice' and item.get('IOPCIPrimaryMatch')=='0x24261b21'
+                and 'IOPropertyMatch' not in item and 'IOParentMatch' not in item,
+                'Unexpected USB controller match')
+        item['IOPropertyMatch']=target.copy()
+    uxhc['IOParentMatch']['IOPropertyMatch'].update(target)
+    drivers[name]=uxhc
     hal=drivers['ASM4242PollHAL']
     require(hal['linkDetails']==bytes.fromhex('0000000002000000') and
             hal['ASMAutoDual078'] is True and hal['ASMLink080'] is True, 'Unexpected HAL profile')
-    return version
+    return info
+
+def metadata():
+    return assemble()['CFBundleVersion']
+
+def bundle_info():
+    return plistlib.dumps(assemble(),sort_keys=False)
 
 def main():
     out=Path(sys.argv[1])
     require(sys.argv[2:] in ([], ['--mock']), 'No private profile required')
-    metadata()
+    info=bundle_info()
+    require(not Path('src/Board049.hpp').exists(), 'Unexpected generated board in source')
     shutil.copytree('src',out/'src')
+    (out/'src/Info.plist').write_bytes(info)
+    (out/'src/Board049.hpp').write_text(render(REFERENCE))
     if sys.argv[2:]:
         prepare_mocks(out)
 

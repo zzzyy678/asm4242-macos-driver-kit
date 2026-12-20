@@ -17,6 +17,9 @@ if not {'VERSION','LICENSE','src/Info.plist','README.md','tests/test_dual078.inc
         'docs/assets/asm4242.svg','docs/COMPATIBILITY.md','tools/snapshot.sh','README.en.md',
         'docs/OPENCORE.md','tools/opencore.py','tools/oc_add.py','tools/test_usb_map.py',
         'tools/startup_status.py','tests/test_startup_status.py','src/Storage047.inc',
+        'tools/capture_board.py','tests/test_capture_board.py',
+        'profiles/X870-I.json','tools/board_profile.py','tools/topology.py',
+        'tests/test_topology.py','tests/registry049.py','tests/test_other049.cpp',
         'tools/dual_status.py','src/Flows047.hpp','tests/test_pair047.inc','tests/test_multiip047.inc',
         'tests/test_opencore.py','tests/test_oc_add.py'}<=paths:
     stop('Incomplete checkout')

@@ -85,9 +85,9 @@ class Reservation {
           p->getProperty("ranges") || p->getProperty(tag) || p->getProperty("PCI-Thunderbolt") ||
           !id.bind(16+i,p->getRegistryEntryID()))return Why::Internal;
         const bool good=i?
-            (p==nhi && textIs(p,"pcidebug","124:0:0") && hardware(p,0x24251b21,0x0c0340) &&
+            (p==nhi && textIs(p,"pcidebug",Board049::endpoints[1]) && hardware(p,0x24251b21,0x0c0340) &&
                 bytes(p,"assigned-addresses",nhiBars,sizeof(nhiBars))):
-            (p!=nhi && textIs(p,"pcidebug","125:0:0") && hardware(p,0x24261b21,0x0c0330) &&
+            (p!=nhi && textIs(p,"pcidebug",Board049::endpoints[0]) && hardware(p,0x24261b21,0x0c0330) &&
                 bytes(p,"assigned-addresses",usbBar,sizeof(usbBar)));
         return good && !p->isInactive()?Why::OK:Why::Internal;
     }
@@ -143,11 +143,11 @@ class Reservation {
         if(!pp || !down || !bus || !p || p->isInactive())return Why::Missing;
         Why reason=checkPorts(bus,p,down,pp,id,early,departed,attached);
         if(reason!=Why::OK)return reason;
-        for(unsigned n=4;n>0;--n){
+        for(unsigned n=4;n>Budget036::firstBridge;--n){
             auto parent=OSDynamicCast(IOPCIDevice,cursor.up());
             reason=bridge(n-1,parent,bus,id);
             if(reason!=Why::OK)return reason;
-            if(n>1)bus=cursor.up();
+            if(n>Budget036::firstBridge+1)bus=cursor.up();
         }
         return id.complete()?Why::OK:Why::Incomplete;
     }

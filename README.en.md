@@ -11,6 +11,10 @@ ASM4242CM connects the ASMedia ASM4242 to the built-in Thunderbolt stack on x86_
 > [!WARNING]
 > **Unsigned research build.** Hardware testing covers one X870-I reference topology with the MacPro7,1 profile running x86_64 macOS Tahoe 25G241. Firmware, PCIe allocation and kernel layout differences can cause boot stalls, freezes or data loss. Back up data and EFI, keep separate recovery media and avoid production systems.
 
+**Development build 0.4.9d3** targets **macOS 26.x (Darwin 25.x)**. [Update both OpenCore entries](docs/OPENCORE.md#tahoe049) to extend the driver and PCI rule to the same range. Kernel layouts and Thunderbolt services on other builds remain unverified.
+
+The development tools support [read-only PCI discovery and board capture](docs/OPENCORE.md#discover049) without installing a kext. Run `python3 -B tools/topology.py` from the source directory on the target Mac to find the ASM4242 upstream path and inspect both port budgets. With both ports empty, [capture_board.py](tools/capture_board.py) can generate a candidate layout for offline review. This build has offline coverage only. Firmware activation remains limited to the X870-I reference layout.
+
 ## 0.4.8d10 fixes USB 3 fallback after a warm restart
 
 A drive attached at boot could mount normally, then take much longer to mount over USB 3 after a safe eject and replug. The driver now checks that the previous endpoint has left and preserves the existing L1 power-saving setting when restoring the PCIe link.
@@ -65,9 +69,9 @@ Use macOS, Xcode Command Line Tools, Python 3.9+ and the macOS 26.5 SDK with ker
 make check
 ```
 
-This cross-compiles for x86_64, checks imports, runs 3,609 integration scenarios with and without sanitizers, checks 90 warm-boot replug cases, runs 70 Python unit tests, cross-checks the [dual-link queue decoder](tools/dual_status.py), tests the identity matcher and recomputes recorded storage metrics. Apple Silicon can run these checks. No kext loading, EFI changes or live disk benchmarks are involved.
+This cross-compiles for x86_64, checks imports, runs 3,610 integration scenarios with and without sanitizers, checks 90 warm-boot replug cases, runs 100 Python unit tests including a [second board simulation](docs/VALIDATION.md#profile049), cross-checks the [dual-link queue decoder](tools/dual_status.py), tests the identity matcher and recomputes recorded storage metrics. Apple Silicon can run these checks. No kext loading, EFI changes or live disk benchmarks are involved.
 
-**0.4.8d10** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64
+**Development source 0.4.9d3** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64 · [Rebuild release 0.4.8d10](docs/RELEASE.md)
 
 Run `make kext` to build the unsigned ZIP and checksum. The reference platform still requires the 16 MiB U4UP allocation policy. Keep a tested recovery boot disk and a complete EFI backup. For initial setup, boot with USB4 storage and host cables disconnected. Never load two copies of the same driver.
 

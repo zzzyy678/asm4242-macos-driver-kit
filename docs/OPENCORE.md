@@ -5,7 +5,15 @@
 0.4.0 把 UXHC 的四个 USB 端口并入 `ASM4242CM.kext`。本项目只需在 `Kernel → Add` 启用这一个 kext。PCIe 空间必须在驱动匹配之前预留，因此仍需一处设备属性和一条配套的内核配置规则。
 
 > [!WARNING]
-> 只适用于已核实的 X870-I 参考拓扑、`MacPro7,1`、x86_64 macOS Tahoe **25G241**。0.4.7 在已有 U4UP 资源配置的参考机上通过了空口启动检查。PCIe 分配会影响其他桥、显卡和存储，可能导致卡启动、冻屏或磁盘错误。请先确认独立备用 EFI 能够启动，并备份当前完整 EFI 和磁盘数据。请勿在唯一可启动的系统上试验。
+> 适用于已核实的 X870-I 参考拓扑、`MacPro7,1`、x86_64 macOS Tahoe 26.x。此前仅在 **25G241** 上实测。PCIe 分配会影响其他桥、显卡和存储，可能导致卡启动、冻屏或磁盘错误。请先确认独立备用 EFI 能够启动，并备份当前完整 EFI 和磁盘数据。请勿在唯一可启动的系统上试验。
+
+<a id="tahoe049"></a>
+
+## 开发版 0.4.9d3 的 macOS 26.x 配置
+
+OpenCore 按 Darwin 内核版本筛选条目。macOS 26.x 对应 Darwin 25.x，`Kernel → Add` 中的 `ASM4242CM.kext` 和 `Kernel → Patch` 中的 ASM4242 资源规则均使用 `MinKernel = 25.0.0`、`MaxKernel = 25.99.99`。仅替换 kext 会保留旧配置的版本限制。按[第 2 节](#prepare049)生成并检查配置副本。不要扩大其他规则的范围。
+
+下方命令使用开发版源码。已发布的 v0.4.8d10 及其配置工具保持原样，复建或沿用旧版时请使用[该标签的指南](https://github.com/zzzyy678/asm4242-macos-driver-kit/blob/v0.4.8d10/docs/OPENCORE.md)。
 
 ## 从旧版迁移到 0.4.8d10
 
@@ -15,10 +23,76 @@
 
 ## 1. 确认适用范围
 
-- 在目标机用 `sw_vers -buildVersion` 核对 `25G241`，用 `uname -r` 核对 `25.6.0`，用 `uname -m` 核对 `x86_64`。仅凭 Darwin 版本无法识别同一版本的不同构建。升级系统前停用这套实验配置。
-- 确认 ASM4242 上行桥为 `1b21:2421`，对应 `GPP7 → UP00 → DP00 → U4UP`，下面有 `U4P0…U4P3`。参考地址和资源见 [PortBudget036.hpp](../src/PortBudget036.hpp)。主板型号相同也要核对路径。路径不同请停在离线阶段。
+- 在目标机用 `sw_vers -productVersion` 核对 `26.x`，用 `uname -r` 核对 `25.x`，用 `uname -m` 核对 `x86_64`。可用 `sw_vers -buildVersion` 记录构建号。工具不再要求 `--build`，保留此参数时接受 26 系列构建号。系统更新后请用目标系统的 `--collection` 重新检查。仅凭版本号无法确认内核组件兼容。
+- 确认 ASM4242 上行桥为 `1b21:2421`。参考机的路径是 `GPP7 → UP00 → DP00 → U4UP`，下面有 `U4P0…U4P3`。参考地址和资源见 [X870-I.json](../profiles/X870-I.json)。更换主板、插槽或固件配置后重新核对。
 - 参考环境已有其他 IOPCIFamily 规则，其中两条的版本范围覆盖 Darwin 25.6.0。本页描述在原基础上的增量。其他规则的必要性尚未逐条验证。请勿直接复制另一台机器的全部 EFI。
 - 配置工具仅处理 `PlatformInfo → Automatic = true`、`Generic → SystemProductName = MacPro7,1`、`Vault = Optional` 且 `DeviceProperties → Delete` 为空的 XML 副本。不符合时停止。不要为通过检查更换机型、关闭 Vault 或删除现有规则。
+
+<a id="discover049"></a>
+
+### 在其他电脑上查找实际路径
+
+**其他电脑的路径可能不同。** 用 0.4.9d3 开发源码里的[只读工具](../tools/topology.py)先查目标机。无需安装 kext、配置设备属性或插入硬盘。在目标机的源码根目录执行以下命令。
+
+```sh
+python3 -B tools/topology.py
+```
+
+也可以在目标机保存一份完整的 IOService 快照，之后离线分析。快照含设备和系统标识，只在本地保管，不要上传到仓库或问题报告。仅截取名为 U4UP 的子树会丢失上级桥和根 UID。
+
+```sh
+mkdir -p local
+(umask 077 && set -C && ioreg -a -l -p IOService > local/host.ioreg)
+python3 -B tools/topology.py --ioreg local/host.ioreg
+```
+
+| 输出项 | 如何判断 |
+|---|---|
+| `upstream_ids`、`pci_hops` | 从 PCI 根向下，每一跳都有设备号和功能号，终点为 `1b21:2421`。外口、xHCI 和 NHI 不追加到属性路径 |
+| `opencore_path` | 当前机器的候选路径。根 UID 缺失时显示 `null`。仅在独立查证 ACPI 根桥的 `_UID` 后，可加 `--root-uid` 和对应数值预览。手填值始终标注 `manual` |
+| `external_windows`、`allocation_error` | 两个下行口的总线数量和内存窗口大小。缺失、重叠、父桥容纳不了子桥或内部 BAR 异常时停止给出有效窗口 |
+| `differences` | 与 X870-I 参考配置的差异。首次配置前可能看到 `missing-marker`、`port-role` 和 `allocation`。路径相同也可能有资源差异 |
+
+例如，参考机的第一跳在 ACPI 中为 `GPP7@20001`，在 IOService 中为 `GPP7@2,1`，在 OpenCore 中为 `Pci(0x2,0x1)`。另一个主板若根 UID 为 9，第一跳为设备 28、功能 3，下一跳直接到设备 0、功能 0 的 ASM4242 上行桥，则路径为 `PciRoot(0x9)/Pci(0x1C,0x3)/Pci(0x0,0x0)`。此例仅用于模拟。总线号随分配变化，不能填进 `PciRoot` 或 `Pci`。
+
+退出码 0 仅表示已核对的字段一致。遇到差异、无法确定唯一控制器或证据不完整时返回非零。检测不调用固件，也无法确认 M625 的含义、USB 布线、显卡资源余量和系统内部布局。**其他主板请停在只读检查阶段。** 不要直接套用下方分配规则。
+
+若已有配置副本，可在任意能识别路径的拓扑上单独核对 `ASM4242-Root016` 的位置和数据类型。此操作不生成配置，不判断这台机器是否需要该标记。
+
+```sh
+python3 -B tools/opencore.py --audit-path --ioreg local/host.ioreg --input local/before.plist
+```
+
+### 为新主板采集候选资料
+
+只查路径时用上面的 `topology.py` 即可。需要核对板级布局时，确认两个外口均已空闲，在目标机运行[采集工具](../tools/capture_board.py)。采集期间保持接线不变。工具只读取注册表，不操作磁盘、固件或 EFI。空口检查不能代替安全弹出。
+
+```sh
+python3 -B tools/capture_board.py
+```
+
+默认先读 IOService，再读 IODeviceTree，最后复读 IOService。工具用注册表条目标识核对 PCI 桥、端点和两个空口的占位节点，再对照两次资源分配。仅输出 JSON，不保存原始快照。也可在同一次开机期间按以下顺序保存三份完整快照，在本地离线复查。请勿上传快照。
+
+```sh
+mkdir -p local
+(
+  set -eC
+  umask 077
+  ioreg -a -l -p IOService > local/before.ioreg
+  ioreg -a -l -p IODeviceTree > local/tree.ioreg
+  ioreg -a -l -p IOService > local/after.ioreg
+) && python3 -B tools/capture_board.py --snapshots local/before.ioreg local/tree.ioreg local/after.ioreg
+```
+
+| 采集结果 | 含义 |
+|---|---|
+| `candidate` 有值，退出码 0 | 两次采样与[候选布局](../profiles/README.md)一致。顶层 `differences` 仍表示与参考板的差异。候选资料只用于离线复核 |
+| `unconfigured` 有值 | 能记录现状，但缺少上行桥标记或外口资源不足。不会生成可用的分配规则 |
+| `candidate: null` 或采集停止 | 查看 `capture_error` 或终端提示。缺少根 UID、端口占用、父链超过四跳或采样不一致时无法生成候选资料。不要手填缺失值 |
+
+固件方法、USB 布线与整机资源余量需要单独核实。**不要把候选资料替换进参考配置，也不要根据采集结果直接修改 EFI。** 以下配置步骤仅适用于已核实的参考平台。
+
+<a id="prepare049"></a>
 
 ## 2. 生成供审阅的副本
 
@@ -26,19 +100,19 @@
 
 ### 从已配置的参考机升级
 
-若已有下文中的 U4UP 属性与配套规则，脚本会先核对两者，然后只调整相关的 `Kernel → Add` 项。
+若已有下文中的 U4UP 属性与配套规则，脚本会先核对两者，再更新相关的 `Kernel → Add` 项。识别到旧版完整的 `25.6.0` 规则时，同步迁移该规则的两个版本字段，保留原注释和二进制内容。未提供 `--collection` 时仅核对配置。
 
 ```sh
-python3 -B tools/opencore.py --board X870-I --build 25G241 \
+python3 -B tools/opencore.py --board X870-I \
   --input local/before.plist --output local/proposed.plist
 ```
 
 ### 首次添加 PCIe 预留
 
-仅在两项都不存在时，准备目标系统 `/System/Library/KernelCollections/BootKernelExtensions.kc` 的只读副本。将其放在 `local/BootKernelExtensions.kc`。在 Apple Silicon 上构建时同样需要目标 x86_64 系统的文件。
+首次添加时必须准备目标系统 `/System/Library/KernelCollections/BootKernelExtensions.kc` 的只读副本。将其放在 `local/BootKernelExtensions.kc`。在 Apple Silicon 上构建时同样需要目标 x86_64 系统的文件。更换系统构建后，也可对已有配置执行同一命令复核。
 
 ```sh
-python3 -B tools/opencore.py --board X870-I --build 25G241 \
+python3 -B tools/opencore.py --board X870-I \
   --input local/before.plist --collection local/BootKernelExtensions.kc \
   --output local/proposed.plist
 ```
@@ -57,14 +131,15 @@ python3 -B tools/opencore.py --board X870-I --build 25G241 \
 | BundlePath | `ASM4242CM.kext` |
 | ExecutablePath | `Contents/MacOS/ASM4242CM` |
 | PlistPath | `Contents/Info.plist` |
-| MinKernel 和 MaxKernel | 均为 `25.6.0` |
+| MinKernel | `25.0.0` |
+| MaxKernel | `25.99.99` |
 | Enabled | `true` |
 
 原有 `USBMap-UXHC.kext` 独立条目和 `ASM4242XHCIGeneric.kext` 通用匹配项会被停用，文件仍然保留。旧的 `ASM4242Probe.kext` 必须处于停用状态。若其他 USB 映射内还有 `MacPro7,1-UXHC` 或对 `pci1b21,2426` 的重叠匹配，请先处理重复项。工具无法从文件名判断所有第三方映射。保留 AMD XH00 的映射和蓝牙 HS07，勿停用整套 `USBPorts.kext`。
 
 ### DeviceProperties → Add
 
-仅在这个根路径下添加属性。
+以下路径仅对应 X870-I 参考机。确认路径、板级固件和资源要求均适用后，才在这个上行桥下添加属性。
 
 ```text
 PciRoot(0x0)/Pci(0x2,0x1)/Pci(0x0,0x0)/Pci(0x0,0x0)/Pci(0x0,0x0)
@@ -78,18 +153,18 @@ PciRoot(0x0)/Pci(0x2,0x1)/Pci(0x0,0x0)/Pci(0x0,0x0)/Pci(0x0,0x0)
 
 ### Kernel → Patch
 
-从生成的 `local/proposed.plist` 复核整条 `ASM4242 U4UP slot roles and 16 MiB root request 25G241`。目标为 `com.apple.iokit.IOPCIFamily`，架构为 `x86_64`，上下限均为 `25.6.0`，`Count = 1`、`Skip = 0`、`Limit = 79985`。槽位角色、范围标志和 16 MiB 根请求上限必须作为一条规则生效。不要手填、拆分或省略四个二进制字段。不要改启动参数。
+从生成的 `local/proposed.plist` 复核整条 `ASM4242 U4UP slot roles and 16 MiB root request`。旧注释可能保留 `25G241`。目标为 `com.apple.iokit.IOPCIFamily`，架构为 `x86_64`，范围为 `25.0.0` 至 `25.99.99`，`Count = 1`、`Skip = 0`、`Limit = 79985`。槽位角色、范围标志和 16 MiB 根请求上限必须作为一条规则生效。不要手填、拆分或省略四个二进制字段。不要改启动参数。
 
 ## 4. 校验与回退
 
 ```sh
-python3 -B tools/opencore.py --board X870-I --build 25G241 \
+python3 -B tools/opencore.py --board X870-I \
   --input local/proposed.plist --check
 plutil -lint local/proposed.plist
 ocvalidate local/proposed.plist
 ```
 
-使用与实际 OpenCore 配套的 `ocvalidate`。检查生成前后的配置差异，XML 缩进和 Data 换行可能变化。工具只验证本项目的条目，不判断硬件兼容性。注意查看其他启用的 IOPCIFamily 规则数量和 USB 映射冲突。
+使用与实际 OpenCore 配套的 `ocvalidate`。检查生成前后的配置差异，XML 缩进和 Data 换行可能变化。默认只检查配置副本。开发版在 `--check` 或 `--output` 时可加 `--ioreg local/host.ioreg`，要求已配置的参考机快照与板级资料一致。未预留资源的初始快照无法通过这项附加检查。注意查看其他启用的 IOPCIFamily 规则数量和 USB 映射冲突。
 
 核验无误后再在测试副本中将新文件命名为 `EFI/OC/config.plist`。首次验证配置或使用 v0.4.7 时，启动前要安全弹出全部外置卷并断开两个口上的设备。带盘重启的实测条件见[第 6 节](#startup048)。遇到异常停止测试，使用独立介质恢复整套原配置、旧 kext 和原 USB 映射。不要只删除驱动而留下新增的 PCIe 分配规则。
 
@@ -155,4 +230,8 @@ diskutil list external physical
 
 ### English quick reference
 
-Only the X870-I reference topology, automatic MacPro7,1 profile and x86_64 build 25G241 are in scope. Use the commands above on a copy of the configuration. Supply the target's kernel collection for first-time setup. An existing, verified U4UP pair can be reused without the collection. Review the single driver entry, one root property and one PCI rule. Keep the AMD XH00 map. Run the matching OpenCore validator. Use a separate test EFI and a proven recovery disk. Leave both ports empty on v0.4.7 and during initial setup. The 0.4.8d10 source build passed one warm restart with a USB4 drive on port 2 and two subsequent replug cycles. An existing USB 3 mount can stay on USB 3 across a restart. See [the attached-drive checks](#startup048). Run the read-only checks above and wait for polling, phase 7, state 1, zero reason and wake result, and advancing ticks. Attach one device at a time.
+PCI paths vary by board and slot. From the 0.4.9d3 development source, run `python3 -B tools/topology.py` on the target or supply a full IOService plist with `--ioreg`. The path ends at the ASM4242 upstream bridge. A missing root UID leaves the path unset. A manual UID is for preview only. Use `--audit-path` with the snapshot and a configuration copy to compare an existing marker. Keep raw snapshots private. On any other board stop after the read-only checks.
+
+With both external ports empty, run `python3 -B tools/capture_board.py` to compare two IOService reads around an IODeviceTree read. For offline review, pass three complete snapshots from the same boot in that order with `--snapshots`. A candidate describes observed PCI allocations only. Firmware, USB wiring and platform headroom require independent review. An unconfigured layout cannot be used to build a kext or generate an EFI.
+
+Development version 0.4.9d3 targets x86_64 macOS Tahoe 26.x on the X870-I reference layout with the automatic MacPro7,1 profile. Both Kernel/Add and the PCI rule use Darwin 25.0.0 through 25.99.99. Hardware testing of earlier versions covers build 25G241 only. Use the commands above on a copy of the configuration. Supply the target's kernel collection for first-time setup and recheck it after system updates. Reusing an existing U4UP pair without the collection checks configuration only. The optional --build argument cannot verify the PCI or Thunderbolt layout. Review the single driver entry, one root property and one PCI rule. Keep the AMD XH00 map. Run the matching OpenCore validator. Use a separate test EFI and a proven recovery disk. Leave both ports empty on v0.4.7 and during initial setup. The 0.4.8d10 source build passed one warm restart with a USB4 drive on port 2 and two subsequent replug cycles. An existing USB 3 mount can stay on USB 3 across a restart. See [the attached-drive checks](#startup048). Run the read-only checks above and wait for polling, phase 7, state 1, zero reason and wake result, and advancing ticks. Attach one device at a time.

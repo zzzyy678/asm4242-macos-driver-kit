@@ -1,4 +1,4 @@
-// 25G241 x86_64 only. The IOThunderboltController reads the second
+// Observed on 25G241 x86_64. The IOThunderboltController reads the second
 // little-endian word from its service ancestry during start(). Width 2
 // permits bonding. Apple still chooses the negotiated width and speed.
 namespace Link076 {

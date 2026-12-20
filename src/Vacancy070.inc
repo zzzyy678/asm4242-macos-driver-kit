@@ -61,10 +61,6 @@ class Vacancy070 final {
         return ok;
     }
     __attribute__((noinline)) static bool placeholder(IOPCIDevice *pci,unsigned side,U &id){
-        constexpr const char *expected[]={
-            "IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P0@0/UP0D@0",
-            "IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P1@10000/UP1D@0"
-        };
         IORegistryEntry *dt=pci->copyChildEntry(gIODTPlane);
         if(!dt)return false;
         OSIterator *it=pci->getChildIterator(gIODTPlane);
@@ -74,7 +70,7 @@ class Vacancy070 final {
         if(ok){
             OSObject *raw=dt->copyProperty("acpi-path");
             auto path=OSDynamicCast(OSString,raw);
-            ok=path && path->isEqualTo(expected[side]) &&
+            ok=path && path->isEqualTo(Board049::placeholders[side]) &&
                 empty(dt->getChildIterator(gIODTPlane)) && parentIs(dt,pci);
             OSSafeReleaseNULL(raw);
             if(ok)id=dt->getRegistryEntryID();

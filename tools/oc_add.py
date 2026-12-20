@@ -7,7 +7,9 @@ LEGACY_PROBE = 'ASM4242Probe.kext'
 LEGACY_XHCI = 'ASM4242XHCIGeneric.kext'
 BINARY = 'Contents/MacOS/ASM4242CM'
 PLIST = 'Contents/Info.plist'
-KERNEL = '25.6.0'
+# OpenCore uses Darwin versions. macOS Tahoe 26.x runs Darwin 25.x.
+MIN_KERNEL = '25.0.0'
+MAX_KERNEL = '25.99.99'
 EXECUTABLES = {
     DRIVER: BINARY,
     LEGACY_MAP: '',
@@ -59,8 +61,8 @@ def apply(config):
         found[path] = item
 
     new = dict(Arch='x86_64', BundlePath=DRIVER, Comment='ASM4242CM',
-               Enabled=True, ExecutablePath=BINARY, MaxKernel=KERNEL,
-               MinKernel=KERNEL, PlistPath=PLIST)
+               Enabled=True, ExecutablePath=BINARY, MaxKernel=MAX_KERNEL,
+               MinKernel=MIN_KERNEL, PlistPath=PLIST)
     if DRIVER in found:
         new['Comment'] = found[DRIVER].get('Comment', new['Comment'])
         found[DRIVER].update(new)

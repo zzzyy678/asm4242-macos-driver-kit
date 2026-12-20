@@ -5,7 +5,7 @@ class ASM4242InterruptPolicy : public IOService {
 public:
     IOService *probe(IOService *provider, SInt32 *) override {
         auto pci = OSDynamicCast(IOPCIDevice, provider);
-        if (!pci || pci->configRead32(0) != 0x24261b21U ||
+        if (!Scope038::Scope::usb049(pci) || pci->configRead32(0) != 0x24261b21U ||
             (pci->configRead32(8) >> 8) != 0x0c0330 || pci->isOpen()) return nullptr;
         UInt8 offset = 0;
         if (pci->findPCICapability(kIOPCIMSIXCapability, &offset) && offset) {

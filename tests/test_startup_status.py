@@ -5,6 +5,7 @@ import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import startup_status as s
+from registry049 import live_tree
 
 
 def node(name, cls='IOPCIDevice', children=(), **kw):
@@ -26,10 +27,26 @@ class StartupTests(unittest.TestCase):
         self.nhi = node('UHI0', children=[self.control, node('a', 'AppleThunderboltPCIDownAdapter'),
                         node('b', 'AppleThunderboltPCIDownAdapter')], ASMNativeReady=True, IORegistryEntryID=10)
         self.p1, self.p2 = [node('U4P'+str(i), **{'Thunderbolt Entry ID':i+5}) for i in range(2)]
-        self.root = node('U4UP', children=[self.p1, self.p2, self.nhi])
+        self.root, self.bus = live_tree([self.p1, self.p2], self.nhi)
 
     def sample(self):
         return s.inspect('0.4.7', self.root)
+
+    def test_pci_identity_over_names(self):
+        for entry in s.walk(self.root):
+            entry[s.NAME] = 'renamed'
+        self.bus[s.CHILDREN].reverse()
+        self.assertEqual(self.sample()['state'], 'polling')
+        usb = s.topology.functions(self.root)[1][0]
+        old = self.sample()
+        usb[s.ENTRY] += 500
+        self.control['ASMPollTicks'] += 1
+        self.assertEqual(s.compare(old, self.sample())['state'], 'unstable')
+        usb[s.ENTRY] = self.nhi[s.ENTRY]
+        self.assertEqual(self.sample()['state'], 'check-failed')
+        usb[s.ENTRY] = 108
+        self.nhi['device-id'] = 0x2426
+        self.assertEqual(self.sample()['state'], 'incomplete')
 
     def test_module(self):
         self.assertEqual(s.inspect(None, {})['state'], 'module-missing')
@@ -81,8 +98,7 @@ class NoControllerTests(unittest.TestCase):
             IORegistryEntryID=20+i, IOPCIExpressSlotStatus=0, IOPCIExpressLinkStatus=0x1011)
             for i in range(2)]
         self.nhi = node('UHI0', IORegistryEntryID=30)
-        self.bus = node('b', 'IOPCI2PCIBridge', [*self.ports, self.nhi], IORegistryEntryID=31)
-        self.root = node('U4UP', children=[self.bus], IORegistryEntryID=32)
+        self.root, self.bus = live_tree(self.ports, self.nhi)
 
     def attach(self, index):
         port = self.ports[index]
@@ -174,6 +190,8 @@ class NoControllerTests(unittest.TestCase):
             return s.compare(before, self.sample(version))['port_evidence'][1]
         self.assertEqual(pair(), 'tunneled-nvme-media-cached-empty')
         self.assertEqual(pair('0.4.8d9'), 'uncertain')
+        for version in ('0.4.9d1', '0.4.9d2', '0.4.9d3'):
+            self.assertEqual(pair(version), 'tunneled-nvme-media-cached-empty')
         for value in (None, False):
             port['IOPCIOnline'] = value
             self.assertEqual(pair(), 'uncertain')

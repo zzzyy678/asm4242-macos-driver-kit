@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import opencore as oc
+from registry049 import samples
 
 
 def fixture():
@@ -42,6 +43,10 @@ class TestOpenCore(unittest.TestCase):
         digest = patch.object(oc, 'RULE_SHA', oc.fingerprint(example))
         digest.start()
         self.addCleanup(digest.stop)
+        legacy = dict(example, MinKernel='25.6.0', MaxKernel='25.6.0')
+        old_digest = patch.object(oc, 'LEGACY_RULE_SHA', oc.fingerprint(legacy))
+        old_digest.start()
+        self.addCleanup(old_digest.stop)
 
     def test_exact_delta_and_repeat(self):
         result = oc.prepare(self.cfg, b'padding'+self.image+b'end')
@@ -54,13 +59,62 @@ class TestOpenCore(unittest.TestCase):
         self.assertEqual(row['ReplaceMask'].count(255), 37)
         self.assertEqual(row['Replace'][32326:32330], (16 << 20).to_bytes(4, 'little'))
         self.assertEqual(row['Replace'][79969:79984], oc.TAG.encode())
-        self.assertEqual((row['MinKernel'],row['MaxKernel']), ('25.6.0', '25.6.0'))
+        self.assertEqual((row['MinKernel'],row['MaxKernel']), ('25.0.0', '25.99.99'))
         self.assertEqual(result, self.cfg)
+
+    def test_migrate_pinned_rule_and_driver(self):
+        current = oc.prepare(self.cfg, self.image)
+        current['Kernel']['Patch'][-1]['Comment'] += ' 25G241'
+        old = deepcopy(current)
+        for section in ('Add', 'Patch'):
+            old['Kernel'][section][-1].update(MinKernel='25.6.0', MaxKernel='25.6.0')
+        raw = oc.encode(old)
+        for image in (None, self.image):
+            self.assertEqual(oc.prepare(old, image), current)
+            self.assertEqual(oc.encode(old), raw)
+        with self.assertRaisesRegex(ValueError, 'Missing exact'):
+            oc.prepare(old, self.image[:-1])
+
+    def test_reject_modified_legacy_or_out_of_family_rule(self):
+        for changes in (dict(Enabled=False), dict(MinKernel='25.0.0'),
+                        dict(MaxKernel='26.0.0'), dict(MinKernel='', MaxKernel=''),
+                        dict(Replace=bytes(oc.LENGTH))):
+            old = oc.prepare(self.cfg, self.image)
+            row = old['Kernel']['Patch'][-1]
+            row.update(MinKernel='25.6.0', MaxKernel='25.6.0')
+            row.update(changes)
+            with self.assertRaisesRegex(ValueError, 'conflicting PCI rule'):
+                oc.prepare(old)
+
+    def test_cli_optional_build_across_tahoe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'base.plist'
+            path.write_bytes(plistlib.dumps(self.cfg))
+            for build in (None, '25A354', '25B1234a', '25G241', '25H1', '24G1', '26A1', '25.6.0', ''):
+                args = [sys.executable, '-B', 'tools/opencore.py', '--board', 'X870-I',
+                        '--input', path, '--check']
+                if build is not None:
+                    args += ['--build', build]
+                result = subprocess.run(args, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                # The sample lacks the PCI rule. Accepted builds reach the image check.
+                accepted = build in (None, '25A354', '25B1234a', '25G241', '25H1')
+                self.assertIn(b'Supply --collection' if accepted else b'Expected a macOS 26', result.stderr)
 
     def test_refuse_wrong_or_ambiguous_image(self):
         for image in (None, b'', self.image[1:], self.image*2, b'X'+self.image[1:]):
             with self.assertRaises(ValueError):
                 oc.prepare(self.cfg, image)
+
+    def test_optional_registry_check(self):
+        root, devices = samples()
+        configured = oc.prepare(self.cfg, self.image, registry=root)
+        self.assertEqual(configured, oc.prepare(self.cfg, self.image))
+        self.assertEqual(configured, oc.prepare(configured, registry=root))
+        devices[5]['ranges'] = devices[4]['ranges']
+        with self.assertRaisesRegex(ValueError, 'profile'):
+            oc.prepare(configured, registry=root)
+        self.assertEqual(self.cfg, fixture())
 
     def test_missing_or_altered_pair(self):
         good = oc.prepare(self.cfg, self.image)

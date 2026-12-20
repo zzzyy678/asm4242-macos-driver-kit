@@ -47,7 +47,7 @@ class ASM4242PCIHold final : public IOService {
         auto pci=OSDynamicCast(IOPCIDevice,p);
         return pci && pci->getProperty("ASMNativeReady")==kOSBooleanTrue &&
             !pci->getProperty("Stage2_CM_Mode") && !pci->getProperty("IOPCITunnelID") &&
-            Poll029::textIs(pci,"acpi-path","IOACPIPlane:/_SB/PCI0@0/GPP7@20001/UP00@0/DP00@0/U4UP@0/U4P3@30000/UHI0@0");
+            Poll029::textIs(pci,"acpi-path",Board049::paths[8]);
     }
     unsigned matchPort(IOService *port){
         if(!named(port,"IOThunderboltPort") || getProvider()!=port || isInactive())return 0;

@@ -1,4 +1,5 @@
 #include "Mock038.hpp"
+#include "UsbInterrupt.hpp"
 #include "acpi038.inc"
 // The simulated Apple PM and ring managers only update their own synthetic
 // storage. These tests are not evidence of real DMA, timing or connectivity.
@@ -583,6 +584,27 @@ static void transactions(){
 #include "test_wait048.inc"
 int main(int argc,char **argv){
     setvbuf(stdout,nullptr,_IONBF,0);
+    exercise([](Rack &q){
+        auto &f=q.fabric;
+        auto check=[&](){return Scope038::Scope::usb049(&f.usb);};
+        assert(check() && !Scope038::Scope::usb049(&q.pci));
+        UsbInterruptLayout layout{0x1000,0x2000};
+        assert(layout.matches(0xa4700000,0x8000,7,Budget036::usbBar));
+        for(uint64_t address:{0ULL,0xa4600000ULL,0xa4708000ULL,0x1a4700000ULL})
+            assert(!layout.matches(address,0x8000,7,Budget036::usbBar));
+        assert(!layout.matches(0xa4700000,0x10000,7,Budget036::usbBar));
+        assert(!layout.matches(0xa4700000,0x8000,0x8007,Budget036::usbBar));
+        for(auto entry:{f.dev[0],f.dev[1],f.dev[2],f.dev[3],f.dev[6],f.dev[8]}){
+            auto &a=entry->m->props;
+            for(auto key:{"pcidebug","ranges","acpi-path",Budget036::tag,"assigned-addresses"}){
+                if(!a.count(key))continue;
+                auto saved=a.at(key);a.erase(key);
+                assert(!check());a[key]=saved;
+            }
+            a["IOPCITunnelled"]=kOSBooleanTrue;assert(!check());a.erase("IOPCITunnelled");
+            assert(check() && !entry->reads && entry->writes.empty());
+        }
+    });
     replay048::run();
     departed048Tests();
     waitTests048();

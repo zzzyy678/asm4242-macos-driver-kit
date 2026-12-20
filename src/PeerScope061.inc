@@ -6,12 +6,8 @@ using namespace PeerOffer060;
 using IO=IOService;
 constexpr U invalid=~U(0);
 constexpr unsigned downType=0x100101,upType=0x100102;
-#define ASM061_PREFIX "IOService:/AppleACPIPlatformExpert/PCI0@0/AppleACPIPCI/GPP7@2,1/IOPP/UP00@0/IOPP/DP00@0/IOPP/U4UP@0/IOPP/"
-#define ASM061_ROUTER ASM061_PREFIX "U4P3@3/IOPP/UHI0@0/ASM4242PollHAL/AppleThunderboltNHI/IOThunderboltController/IOThunderboltPort@5/IOThunderboltSwitchUSB4/IOThunderboltPort@"
-constexpr const char *forward061[]={ASM061_PREFIX "U4P0@0",ASM061_PREFIX "U4P1@1"};
-constexpr const char *reverse061[]={ASM061_ROUTER "6",ASM061_ROUTER "7"};
-#undef ASM061_ROUTER
-#undef ASM061_PREFIX
+using Board049::forward061;
+using Board049::reverse061;
 static bool named(IO *n,const char *cls){
     return n && !n->isInactive() && !strcmp(n->getMetaClass()->getClassName(),cls);
 }

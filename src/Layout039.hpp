@@ -1,8 +1,8 @@
 #pragma once
-// Only 25G241 x86_64. These are declarations of inherited services, with
+// Measured on 25G241 x86_64. These are declarations of inherited services, with
 // no definition of any Apple implementation. Recheck all slots after build.
 #if !defined(ASM_POLL047) || defined(ASM_POLL046) || defined(ASM_POLL045) || defined(ASM_POLL044) || defined(ASM_POLL043) || defined(ASM_POLL042) || defined(ASM_POLL041) || !defined(__x86_64__) || defined(ASM_NATIVE_PM) || defined(ASM_NATIVE_IRQ) || defined(ASM_NATIVE_STANDBY) || defined(ASM025_OFFLINE) || defined(ASM_COLD028) || defined(ASM_POLL029) || defined(ASM_POLL030) || defined(ASM_POLL031) || defined(ASM_POLL032) || defined(ASM_POLL033) || defined(ASM_POLL034) || defined(ASM_POLL035) || defined(ASM_POLL036) || defined(ASM_POLL037) || defined(ASM_POLL038) || defined(ASM_POLL039) || defined(ASM_POLL0310) || defined(ASM_POLL0311) || defined(ASM_POLL0312) || defined(ASM_POLL0313) || defined(ASM_POLL0314) || defined(ASM_POLL0315) || defined(ASM_POLL0316) || defined(ASM_POLL0317) || defined(ASM_POLL0318) || defined(ASM_POLL0319)
-#error "Only the 25G241 poll integration"
+#error "Expected the x86_64 ASM_POLL047 integration"
 #endif
 #include <IOKit/IOService.h>
 #include <IOKit/pci/IOPCIDevice.h>

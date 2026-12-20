@@ -28,7 +28,7 @@ probe = entry('ASM4242Probe.kext', 'Contents/MacOS/ASM4242Probe', Enabled=False)
 fallback = entry('ASM4242XHCIGeneric.kext')
 xh00 = entry('USBPorts.kext', Comment='XH00')
 plugin = entry('Other.kext/Contents/PlugIns/Plugin.kext', 'Contents/MacOS/Plugin')
-expected = dict(driver, Enabled=True, Arch='x86_64', MinKernel='25.6.0', MaxKernel='25.6.0')
+expected = dict(driver, Enabled=True, Arch='x86_64', MinKernel='25.0.0', MaxKernel='25.99.99')
 
 
 class KernelAdd(unittest.TestCase):
@@ -49,6 +49,13 @@ class KernelAdd(unittest.TestCase):
 
     def test_empty(self):
         self.check_success(config(), config(dict(expected, Comment='ASM4242CM')))
+
+    def test_tahoe_range(self):
+        old = dict(driver, MinKernel='25.6.0', MaxKernel='25.6.0', Enabled=True)
+        self.check_success(config(old, plugin), config(expected, plugin))
+        low, high = (tuple(map(int, expected[k].split('.'))) for k in ('MinKernel', 'MaxKernel'))
+        for kernel in ((24, 6, 0), (25, 0, 0), (25, 1, 1), (25, 6, 0), (25, 99, 99), (26, 0, 0)):
+            self.assertEqual(low <= kernel <= high, kernel[0] == 25)
 
     def test_upgrade_in_place(self):
         self.check_success(config(xh00, driver, plugin, legacy),

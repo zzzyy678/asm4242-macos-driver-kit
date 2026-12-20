@@ -17,6 +17,8 @@ unzip -l ASM4242CM-0.4.8d10-x86_64.zip
 
 ## 从源码构建一个 kext
 
+当前开发源码生成 **0.4.9d3**，只有[离线验证](VALIDATION.md#profile049)。如需复建发布附件，请取 `v0.4.8d10` 标签对应的源码，再执行下方命令。两个版本的校验值不同。
+
 准备 macOS、Git、Python 3.9+、Xcode Command Line Tools，以及含 Kernel.framework 头文件的 macOS 26.5 SDK。参考工具链为 Apple clang 21.0.0。可用 `SDKROOT` 指定 SDK。Apple Silicon 可运行宿主模拟并交叉编译 x86_64 驱动。
 
 ```sh
@@ -27,6 +29,10 @@ make kext
 `make check` 验证源文件清单、相对链接、版本、内核导入和嵌入的 USB 映射，运行普通与 ASan/UBSan 两套模拟、身份边界检查、OpenCore 配置测试和历史测速复算。全程不需要真实设备标识、本地 EFI 或系统内核镜像。
 
 `make kext` 连续编译两次并比较结果，核对架构、Bundle ID、版本、签名状态和文件内容，再写入 `dist/`。若同名文件内容不同，会停止。只需要未压缩的 kext 时，运行 `./tools/build.sh --bundle`，输出位于 `build/bundle.*/`。
+
+0.4.9d3 的 [src/Info.plist](../src/Info.plist) 是模板。[构建脚本](../tools/prepare.py)在临时目录中按已审核的板级资料补入 UXHC 端口映射和三处 PCI 匹配条件。请保留构建产物中的完整 `Contents/Info.plist`，不要用源码模板覆盖。
+
+编译目标从 macOS 26.5 降至 26.0。26.5 SDK 自带的 `libkmod.a` 启停对象标注 26.5，链接时会出现两条版本警告。[构建检查](../tools/build.sh)核对项目目标文件的最低版本、最终 kext 的加载命令和导入符号。保留 `AppleThunderboltNHI` 的 `7.2.81` 依赖声明。其他系统构建若无法满足该依赖，驱动可能无法加载。升级时需同时更新 [OpenCore 版本范围](OPENCORE.md#tahoe049)。
 
 ## 0.4.8d10 参考构建
 
