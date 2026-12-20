@@ -39,26 +39,6 @@ make kext
 | Mach-O SHA-256 | `632332375b262d5c09569ea77a5177dcd088de957b80286f3a1f9b0a8b594024` |
 | Info.plist SHA-256 | `35184f109ba6a5a1aa4e4932dd865f5bf6b8066aee7f5de09420df16878b1a9b` |
 
-<a id="build048"></a>
-
-## 0.4.8d7 历史参考构建
-
-执行 `make kext` 后在仓库根目录运行以下命令。此处的摘要用于复核[参考机热重启](VALIDATION.md#warm048)所用的本地构建，版本和工具链须一致。
-
-```sh
-cd dist
-shasum -a 256 -c ASM4242CM-0.4.8d7-x86_64.zip.sha256
-unzip -l ASM4242CM-0.4.8d7-x86_64.zip
-```
-
-| 项目 | 0.4.8d7 参考结果 |
-|---|---|
-| Bundle ID | `dev.zzzyy678.ASM4242CM` |
-| ZIP SHA-256 | `59cf877943cd58005e948113f0326b2f62f81f4a5b2a9df9a561f69f76bd1c1b` |
-| Mach-O UUID | `439E7BE7-8BD5-3009-AD3C-BA2A2DDE5A3B` |
-| Mach-O SHA-256 | `09c42a9f75a596b434865fc6518def569d59993887f3c84a9e8a23edb06b617e` |
-| Info.plist SHA-256 | `c8f057bb8bbe5b762b4087916a440ffc450c2bcdf3038b4997efef50ec2ed6dc` |
-
 ## v0.4.7 历史附件
 
 | 文件 | 说明 |

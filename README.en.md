@@ -38,7 +38,6 @@ When both computers bridge their respective ports, use only one cable between th
 | Path | Observed on hardware | Scope |
 |---|---|---|
 | Replug after a warm restart | Native NVMe and both volumes returned twice. Both ends negotiated **40 Gb/s**. No storage errors or retries. | 0.4.8d10 · one warm restart, single drive on port 2, no throughput test |
-| Warm restart | Both downstream adapters and one upstream adapter bound. Both volumes mounted automatically. Zero read or write errors and retries. | 0.4.8d7 · port 1 empty, one drive on port 2 |
 | Single kext | Two Apple downstream adapters ready, four UXHC ports published and Bluetooth HS07 present. | 0.4.7 · historical build, empty ports at startup, existing U4UP policy |
 | Mixed connections | Both links negotiated **40 Gb/s**. Both volume directories were readable. **18/18** ICMPv6 replies in each direction across six rounds. | 0.4.7 · One bridge-only round and five mixed rounds. See [monitoring gaps](docs/VALIDATION.md#coexist047). |
 | Concurrent storage | USB4 port 2 negotiated **40 Gb/s** on first attach and replug. USB 3 port 1 negotiated **10 Gb/s**. All seven volumes mounted concurrently. | 0.4.0 · two enclosures |
