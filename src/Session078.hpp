@@ -1,5 +1,5 @@
-    // State published by the work loop. Only the sole active probe touches
-    // peer047. A concurrent close cannot be undone by a probe or a timer.
+    // The controller seeds peer047 before publishing Ready. From then on
+    // only the sole active probe touches it. A close cannot be undone.
     struct Session078 {
         using Host=PeerOffer060::Host;
         unsigned state=0,count=0,reason=0,used=0,bootReason[2]{};
@@ -7,9 +7,13 @@
         // candidate047 is owned only by the controller loop.
         unsigned vacant=0,network=0;
         struct { unsigned port,result,before,after,link,slot,pm,writes; } trace080{};
+        Scope038::Live048 sample048{};
         Host baseline[2]{};
         PeerOffer060::Peer peer047[2]{};
         unsigned offers047[2]{},empty047[2]{},candidate047[2]{},dual047=0;
+        // Boot peers have no runtime offer number. Never treat zero == zero
+        // as proof that a different device can take their place.
+        unsigned bootVacant048=0,bootCandidate048=0,bootProbes048[2]{};
         PeerOffer060::Why identify047(unsigned slot,const PeerOffer060::Peer &p)const{
             using namespace PeerOffer060;
             if(slot<1 || slot>2 || read(count)==~0U)return WrongPort;
@@ -18,8 +22,10 @@
                 if(!previous.router)continue;
                 if(p.overlaps(previous) || p.router<=previous.router)return ReusedNode;
                 if(p.uid==previous.uid && !p.sameDevice(previous))return DifferentBox;
-                if(i==slot-1 && !p.sameDevice(previous) &&
-                   read(empty047[i])!=read(offers047[i]))return DifferentBox;
+                if(i==slot-1 && !p.sameDevice(previous)){
+                    const unsigned seq=read(offers047[i]);
+                    if(seq?read(empty047[i])!=seq:!(read(bootVacant048)&(1u<<i)))return DifferentBox;
+                }
             }
             return OK;
         }

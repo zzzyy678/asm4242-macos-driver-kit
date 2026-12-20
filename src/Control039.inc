@@ -235,7 +235,7 @@ class ASM4242PollControl final : public IOService {
         }
         h->power.ready(passed);
         if(passed && automatic078)schedule078();
-        report(passed?"0.4.8d8 standby verified":"standby prerequisites missing");
+        report(passed?"0.4.8d10 standby verified":"standby prerequisites missing");
     }
     void cold(){
         if(samples==target){standby();return;}

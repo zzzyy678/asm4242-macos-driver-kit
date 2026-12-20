@@ -12,7 +12,8 @@ CHILDREN = 'IORegistryEntryChildren'
 CLASS = 'IOObjectClass'
 ENTRY = 'IORegistryEntryID'
 NAME = 'IORegistryEntryName'
-VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7', '0.4.8d8')
+VERSIONS = ('0.4.7', '0.4.8d1', '0.4.8d2', '0.4.8d3', '0.4.8d5', '0.4.8d6', '0.4.8d7', '0.4.8d8', '0.4.8d9', '0.4.8d10')
+REPLUG_VERSIONS = ('0.4.8d9', '0.4.8d10')
 
 
 def walk(n):
@@ -21,7 +22,7 @@ def walk(n):
         yield from walk(child)
 
 
-class _Absent(dict):
+class _Observed(dict):
     """Keep per-boot registry identities out of JSON, even for a single read."""
     __slots__ = ('observations',)
 
@@ -33,7 +34,7 @@ def _paths(node, parents=()):
         yield from _paths(child, path)
 
 
-def _port_sample(port, counts, occupied):
+def _port_sample(port, counts, occupied, live=False):
     """Record IOService ancestry. Cached presence and IOMedia say nothing about mounts."""
     slot, link, online, defer = (port.get(k) for k in (
         'IOPCIExpressSlotStatus', 'IOPCIExpressLinkStatus', 'IOPCIOnline', 'IOPCITunnelBootDefer'))
@@ -70,7 +71,11 @@ def _port_sample(port, counts, occupied):
     elif not nvme:
         label = 'other-pci'
     else:
-        if len(nvme) != 1 or online is False or not (slot & 0x40 and link & 0x2000):
+        # A port that was empty at boot can keep its original slot/link
+        # snapshot after a successful hotplug. Only describe the media tree
+        # with an explicit online flag and the exact observed cached pair.
+        cached = live and online is True and (slot, link) == (0, 0x1011) and bool(media)
+        if len(nvme) != 1 or online is False or not (cached or (slot & 0x40 and link & 0x2000)):
             return None
         chain = nvme[0]
         # Match any tunnel depth, but never combine evidence from parallel branches.
@@ -81,7 +86,25 @@ def _port_sample(port, counts, occupied):
                 or any(not any(n is chain[-1] for n in path) for path in media)):
             return None
         label = 'tunneled-nvme-media' if media else 'occupied-no-media'
+        if cached:
+            label += '-cached-empty'
     return label, (slot, link, online, defer), edges
+
+
+def _replug(control):
+    # Per-boot history. A probe count includes refusals, an accepted offer
+    # does not certify Apple's binding, and neither proves a mounted volume.
+    keys = ('ASM048BootTunnels', 'ASM048BootVacant', 'ASM048BootReprobed',
+            'ASM048BootProbes1', 'ASM048BootProbes2', 'ASM080Writes')
+    values = [control.get(k) for k in keys]
+    if any(type(v) is not int or not 0 <= v < 2**32 for v in values):
+        return None
+    boot, vacant, accepted, one, two, writes = values
+    attempted = int(one > 0) | (int(two > 0) << 1)
+    if boot > 3 or (vacant | attempted) & ~boot or accepted & ~attempted:
+        return None
+    return dict(boot_mask=boot, vacant_mask=vacant, accepted_mask=accepted,
+                attempts=[one, two], link_writes=writes)
 
 
 def inspect(version, root):
@@ -103,13 +126,15 @@ def inspect(version, root):
     result['native'] = nhi.get('ASMNativeReady') is True
     services = list(walk(nhi))
     controls = [n for n in services if n.get(CLASS) == 'ASM4242PollControl']
-    if not controls:
+    if not controls or version in REPLUG_VERSIONS:
         # Cached values can still indicate presence after physical removal.
         mismatch = [i for i, p in enumerate(ports, 1)
                     if p.get('IOPCIExpressSlotStatus') not in (0, None)
                     or p.get('IOPCIExpressLinkStatus') not in (0x1011, None)
                     or p.get('IOPCIOnline') or p.get('IOPCITunnelBootDefer')]
-        out = _Absent(result, state='controller-absent', nonempty_snapshots=mismatch)
+        out = _Observed(result)
+        if not controls:
+            out.update(state='controller-absent', nonempty_snapshots=mismatch)
         counts = Counter(n[ENTRY] for n in nodes if type(n.get(ENTRY)) is int and 0 < n[ENTRY] < 2**64)
         ancestry = next(path for path in _paths(root) if path[-1] is nhi)
         out.observations = (None, None)
@@ -118,14 +143,19 @@ def inspect(version, root):
                 and all(type(n.get(ENTRY)) is int and counts[n[ENTRY]] == 1
                         and 'Terminate Reason' not in n for n in ancestry)):
             host = tuple((n.get(CLASS), n[ENTRY]) for n in ancestry)
-            out.observations = tuple((host, _port_sample(p, counts, i in mismatch))
+            live = version == '0.4.8d10' and len(controls) == 1
+            out.observations = tuple((host, _port_sample(p, counts, i in mismatch, live=live))
                                      for i, p in enumerate(ports, 1))
-        return out
+        if not controls:
+            return out
+        result = out
     if len(controls) != 1:
         return result
     p = controls[0]
     result.update(stage=p.get('ASMPollStage'), phase=p.get('ASMPollPhase'),
                   ticks=p.get('ASMPollTicks'), reason=p.get('ASM078Reason'))
+    if version in REPLUG_VERSIONS:
+        result['boot_replug'] = _replug(p)
     if p.get('ASMPollStage') != 'polling' or p.get('ASMPollPhase') != 7:
         return dict(result, state='not-polling')
     down = [n for n in services if n.get(CLASS) == 'AppleThunderboltPCIDownAdapter']
@@ -140,20 +170,22 @@ def inspect(version, root):
             or not p.get('ASMPollRunning') or p['ASMPollRunning'] != p.get('ASMPollWanted')
             or not isinstance(result['ticks'], int) or result['ticks'] <= 0):
         return dict(result, state='check-failed')
-    return dict(result, state='polling', identity=(nhi.get(ENTRY), p[ENTRY], *refs))
+    result.update(state='polling', identity=(nhi.get(ENTRY), p[ENTRY], *refs))
+    return result
 
 
 def compare(a, b):
     out = {k:v for k,v in b.items() if k != 'identity'}
-    if b['state'] == 'controller-absent':
+    if isinstance(b, _Observed) or b['state'] == 'controller-absent':
         # Only two matching observations from the same host can describe a port.
         evidence = ['uncertain', 'uncertain']
-        if (isinstance(a, _Absent) and isinstance(b, _Absent)
+        if (isinstance(a, _Observed) and isinstance(b, _Observed)
+                and a['state'] == b['state'] and a.get('identity') == b.get('identity')
                 and a['module'] == b['module'] and a['native'] == b['native']):
             for i, (old, new) in enumerate(zip(a.observations, b.observations)):
                 if new and new[1] and old == new:
                     evidence[i] = new[1][0]
-        return dict(out, port_evidence=evidence)
+        out['port_evidence'] = evidence
     if b['state'] != 'polling':
         return out
     if (a.get('module') != b['module'] or a.get('identity') != b['identity']

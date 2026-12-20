@@ -42,3 +42,34 @@ __attribute__((noinline)) static bool bootPCI048(IOPCIDevice *uhi,const Poll029:
     }
     return seen==15 && list.end() && chain.valid() && tree.later078(original,res.identity(3),w.mask,0,0,&w);
 }
+
+// Called only after the boot lane was observed empty. A logical eject, a
+// missing iterator, or stale cached link status alone cannot retire a peer.
+// No PCI configuration reads from the controller timer.
+__attribute__((noinline)) static bool bootVacant048(IOPCIDevice *uhi,const Poll029::Reservation &res,
+        const Host &base,unsigned side){
+    if(side>1 || !gIODTPlane || !uhi || uhi->isInactive() || !res.peerAtBoot(side) ||
+       uhi->getRegistryEntryID()!=res.identity(17) || base.slot!=side+1)return false;
+    Parents chain(uhi);
+    chain.next();chain.next();auto bus=chain.next();
+    if(!bus || bus->getRegistryEntryID()!=res.identity(11))return false;
+    List ports(bus);unsigned seen=0;
+    while(auto obj=ports.next()){
+        auto p=OSDynamicCast(IOPCIDevice,obj);
+        if(!p)return false;
+        const auto n=p->getDeviceNumber();
+        if(n>=4 || (seen&(1u<<n)) || p->getFunctionNumber() ||
+           p->getRegistryEntryID()!=res.identity(4+n))return false;
+        seen|=1u<<n;
+        if(n!=side)continue;
+        Scope038::Tree073 tree{};
+        U bridge=0;
+        if(p->getBusyState() || p->getPowerState()!=2 || p->getProperty("IOPCIOnline") ||
+           p->getProperty("IOPCITunnelBootDefer") || !absent(p) ||
+           value(p,"Thunderbolt Entry ID")!=base.id[Down] ||
+           !Poll029::textIs(p,"Thunderbolt Path",reverse061[n]) ||
+           !tree.gone048(p,n,res.identity(3)) || !Scope038::vacantBridge048(p,bridge) ||
+           bridge!=res.identity(12+n) || !connection(p,bus))return false;
+    }
+    return seen==15 && ports.end() && chain.valid();
+}

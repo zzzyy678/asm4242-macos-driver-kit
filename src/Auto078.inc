@@ -42,6 +42,16 @@
         }
         if(!h->sameRings061(true) || !chain() || h->choice056.state()!=ports[0].word ||
            h->choice078.state()!=ports[1].word || PortTrace037::log.count())return;
+        // The two snapshots above proved the existing Apple bindings. Keep
+        // their identities for normal replay and replacement checks without
+        // manufacturing a hotplug offer or changing the startup receipt.
+        for(unsigned i=0;i<2;++i)if(h->reservation.attachedMask()&(1u<<i)){
+            auto peer=h->reservation.peerAtBoot(i);
+            if(!peer || peer->match(d.baseline[i])!=PeerOffer060::OK){
+                d.save(d.reason,unsigned(PeerOffer060::HostChanged));return;
+            }
+            d.peer047[i]=*peer;
+        }
         d.save(d.reason,0);
         d.move(d.Cold,d.Ready);
     }
@@ -49,6 +59,19 @@
         auto &d=h->dual078;
         for(unsigned i=0;i<2;++i){
             const unsigned seq=d.read(d.offers047[i]);
+            const unsigned bit=1u<<i;
+            if(!seq && (h->reservation.attachedMask()&bit) && !(d.read(d.bootVacant048)&bit)){
+                auto uhi=h->provider();
+                if(d.read(d.state)!=d.Ready || !chain() || !permitted(h->session) ||
+                   !uhi || !uhi->isOpen(h) || !PeerScope061::emptyLane046(c,d.baseline[i]) ||
+                   !PeerScope061::bootVacant048(uhi,h->reservation,d.baseline[i],i) ||
+                   !uhi->isOpen(h) || d.read(d.state)!=d.Ready || d.read(d.offers047[i])){
+                    d.bootCandidate048&=~bit;continue;
+                }
+                if(d.bootCandidate048&bit)d.save(d.bootVacant048,d.read(d.bootVacant048)|bit);
+                d.bootCandidate048|=bit;
+                continue;
+            }
             if(!seq || d.read(d.empty047[i])==seq)continue;
             if(d.read(d.state)!=d.Ready || !permitted(h->session) ||
                !PeerScope061::emptyLane046(c,d.baseline[i]) ||
@@ -79,8 +102,17 @@
         number("ASM047Vacant2",d.read(d.empty047[1]));
         number("ASM047DualOffer",d.read(d.dual047));
         number("ASM048BootOffered",(h->reservation.peerAtBoot(0)?1u:0u)|(h->reservation.peerAtBoot(1)?2u:0u));
+        number("ASM048BootVacant",d.read(d.bootVacant048));
+        number("ASM048BootReprobed",h->reservation.attachedMask()&d.read(d.used));
+        number("ASM048BootProbes1",d.read(d.bootProbes048[0]));
+        number("ASM048BootProbes2",d.read(d.bootProbes048[1]));
         number("ASM048BootReason1",d.read(d.bootReason[0]));
         number("ASM048BootReason2",d.read(d.bootReason[1]));
+        number("ASM048ProbePort",d.read(d.sample048.port));
+        number("ASM048ProbeControl",d.read(d.sample048.control));
+        number("ASM048ProbeLink",d.read(d.sample048.link));
+        number("ASM048ProbeSlot",d.read(d.sample048.slot));
+        number("ASM048ProbePM",d.read(d.sample048.pm));
         number("ASM078State",d.read(d.state));
         number("ASM078Offers",d.read(d.count));
         number("ASM078Used",d.read(d.used));

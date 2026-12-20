@@ -57,6 +57,13 @@
            (hal->reservation.attachedMask()&(1u<<(slot-1))))
             return bootOffer048(path,r,c,n,hal,uhi,slot);
         if(!d.begin())return false;
+        // Diagnostic only. Distinguish no live upstream match from a probe
+        // that arrived but failed identity, vacancy or link verification.
+        if(slot && (hal->reservation.attachedMask()&(1u<<(slot-1)))){
+            auto &attempts=d.bootProbes048[slot-1];
+            const unsigned total=d.read(attempts);
+            if(total!=~0U)d.save(attempts,total+1);
+        }
         auto &a=slot==1?hal->choice056:hal->choice078;
         auto &b=slot==1?hal->choice078:hal->choice056;
         const auto choice=a.view(),sibling=b.view();
@@ -69,8 +76,21 @@
             net.side=3-slot;
             net.expectedLane=d.baseline[2-slot].id[Lane];
             net.incoming=p.uid;
+            // A fresh router on the same lane may arrive between reports.
+            // identify047 requires two vacancies for a replacement device.
+            // A candidate still has to pass full live PCI vacancy below.
+            net.retired048=hal->reservation.attachedMask() &
+                (used | d.read(d.bootVacant048) | (1u<<(slot-1)));
         }
         if(why==OK)why=PeerScope061::snapshot(nullptr,c,n,hal,uhi,hal->reservation,choice,&r,h,false,&sibling,used,&net);
+        // Preserve the first selected-port sample even when vacancy fails
+        // before link080. Zero port means no live control read was reached.
+        d.save(d.sample048.port,0);
+        d.save(d.sample048.control,net.selected.control);
+        d.save(d.sample048.link,net.selected.link);
+        d.save(d.sample048.slot,net.selected.slot);
+        d.save(d.sample048.pm,net.selected.pm);
+        d.save(d.sample048.port,net.selected.port);
         if(why==OK && net.link && !hal->sameRings061(false,&net,&net.rings))why=ForeignActivity;
         if(why==OK && !h.hardware073(d.baseline[slot-1]))why=HostChanged;
         if(why==OK)why=p.match(h);
@@ -87,7 +107,7 @@
             j.count() || j.corrupt() || j.lost()))why=LateChange;
         // A departed firmware path can leave the same disabled bridge
         // as a previous offer. Keep actual peer/session history separate.
-        if(why==OK && ((used|hal->reservation.departed048())&(1u<<(slot-1))) && h.vanished073 &&
+        if(why==OK && ((used|hal->reservation.departed048()|net.retired048)&(1u<<(slot-1))) && h.vanished073 &&
            hal->getProperty("ASMLink080")==kOSBooleanTrue &&
            !link080(path,r,c,n,hal,uhi,h,p,used,net))why=LateChange;
         if(why==OK && !hal->confirm046(net))why=LateChange;

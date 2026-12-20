@@ -401,7 +401,8 @@ struct IOPCIDevice:IOService {
     void configWrite16(unsigned off,uint16_t value){
         if(off==0x90){
             assert(!held && !isInactive() && getPowerState()==2 && !getBusyState() && !fn && number<2);
-            assert(config[0]==0x24231b21 && config[off]==0xc10 && value==0xc00);
+            assert(config[0]==0x24231b21 && (config[off]^value)==0x10);
+            assert(value==0xc00 || (value==0xc02 && getProperty("IOPCITunnelL1Enable")==kOSBooleanTrue));
             assert(config[0x92]==0x1011 && config[0x9a]==0 && !config[0x74]);
             writes.push_back(value);config[off]=value;
             if(onWrite)onWrite(value);

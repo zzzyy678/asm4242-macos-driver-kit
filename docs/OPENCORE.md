@@ -7,11 +7,11 @@
 > [!WARNING]
 > 只适用于已核实的 X870-I 参考拓扑、`MacPro7,1`、x86_64 macOS Tahoe **25G241**。0.4.7 在已有 U4UP 资源配置的参考机上通过了空口启动检查。PCIe 分配会影响其他桥、显卡和存储，可能导致卡启动、冻屏或磁盘错误。请先确认独立备用 EFI 能够启动，并备份当前完整 EFI 和磁盘数据。请勿在唯一可启动的系统上试验。
 
-主线开发版 0.4.8d8 沿用已验证的 PCIe 资源配置。参考机只替换了驱动包。主线需[从源码构建](RELEASE.md#build048)，带盘重启后按[第 6 节](#startup048)检查，并用[弹出与物理重插记录](VALIDATION.md#replug048)核对协议和链路。
+## 从旧版迁移到 0.4.8d10
 
-## 从旧版迁移到 0.4.8d8
-
-从 [v0.4.8d8 Release](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d8) 下载并[校验](RELEASE.md)驱动。保留已验证的 U4UP 资源规则，检查旧版 `ASM4242CM.kext` 是否已被整包替换，并按第 3 节停用独立 UXHC 映射和通用匹配项。保留 XH00 映射。确认两个口空闲后再启动，按[第 5 节](#startup047)判断控制器就绪；带盘重启后再按[第 6 节](#startup048)复核。
+1. 从 [v0.4.8d10 Release](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) 下载并[校验](RELEASE.md)未签名的驱动。备份整套 EFI，替换原来的 `ASM4242CM.kext`，保留一份启用的条目。
+2. 沿用已验证的 U4UP 属性、配套 PCIe 资源规则和原启动参数。按第 3 节核对独立 UXHC 映射与通用匹配项均已停用，保留 XH00 映射。
+3. 首次配置时空口启动，按[第 5 节](#startup047)检查控制器。带盘重启后按[第 6 节](#startup048)核对协议和挂载。参考机上的[两次重插](VALIDATION.md#l1048)均从原生 USB4 状态开始。
 
 ## 1. 确认适用范围
 
@@ -91,7 +91,7 @@ ocvalidate local/proposed.plist
 
 使用与实际 OpenCore 配套的 `ocvalidate`。检查生成前后的配置差异，XML 缩进和 Data 换行可能变化。工具只验证本项目的条目，不判断硬件兼容性。注意查看其他启用的 IOPCIFamily 规则数量和 USB 映射冲突。
 
-核验无误后再在测试副本中将新文件命名为 `EFI/OC/config.plist`。每次启动或重启前都要安全弹出全部外置卷并断开两个口上的设备。遇到异常停止测试，使用独立介质恢复整套原配置、旧 kext 和原 USB 映射。不要只删除驱动而留下新增的 PCIe 分配规则。
+核验无误后再在测试副本中将新文件命名为 `EFI/OC/config.plist`。首次验证配置或使用 v0.4.7 时，启动前要安全弹出全部外置卷并断开两个口上的设备。带盘重启的实测条件见[第 6 节](#startup048)。遇到异常停止测试，使用独立介质恢复整套原配置、旧 kext 和原 USB 映射。不要只删除驱动而留下新增的 PCIe 分配规则。
 
 <a id="startup047"></a>
 
@@ -123,20 +123,36 @@ v0.4.7 的[带盘重启对照](VALIDATION.md#startup047)中，首次开机可以
 
 <a id="startup048"></a>
 
-## 6. 检查 0.4.8d7 带盘热重启
+## 6. 检查带盘热重启与重插
 
-[实测](VALIDATION.md#warm048)时保留了已验证的 OpenCore 设置，1 号口空闲，2 号口接着一块盘。发出正常重启请求前两个卷仍处于挂载状态。启动后先按第 5 节确认版本和轮询状态，再检查以下信息。
+[0.4.8d10 实测](VALIDATION.md#l1048)时保留了已验证的 OpenCore 设置，1 号口空闲，2 号口接着一块 USB4 盘。发出正常重启请求前两个卷仍处于挂载状态。启动后先按第 5 节确认版本和轮询状态，再检查以下信息。
 
 ```sh
-ioreg -r -l -c ASM4242PollControl -d 1 | grep -E 'ASM048Boot|ASM078State|ASM078Reason|ASM080Writes'
+ioreg -r -l -c ASM4242PollControl -d 1 | grep -E 'ASM048Boot|ASM048Probe|ASM078State|ASM078Reason|ASM080'
 system_profiler SPThunderboltDataType
 diskutil list external physical
 ```
 
 - `ASM048BootTunnels` 和 `ASM048BootOffered` 是按端口记录的位掩码。1 号口为 1，2 号口为 2。参考结果两者均为 2，`ASM048BootReason1` 和 `ASM048BootReason2` 均为 0。首次检查的 `online-property` 记录可以保留。
 - 确认系统信息同时显示控制器、USB4 设备和当前速率，逐一核对原有数据卷的挂载状态。空闲口的 “Up to” 只说明能力。
-- 若卷已出现而接管未完成，仍按在线存储处理。保留只读诊断结果，避免强制重扫或重复加载。0.4.8d7 带盘热重启后的弹出与重插已观察到 USB 路径回退，恢复方式仍在研究中。
+- 若卷已出现而接管未完成，仍按在线存储处理。保留只读诊断结果，避免强制重扫或重复加载。用磁盘工具检查磁盘协议，已通过 USB 挂载的设备不会被强制切换为 PCI-Express。
+
+### 0.4.8d9 和 0.4.8d10 重插诊断
+
+[只读工具](../tools/startup_status.py)在控制器正常轮询时也会给出两口的 `port_evidence`。另看 `boot_replug`，从同一次开机的前后读数判断变化。字段缺失或相互矛盾时返回 `null`。
+
+| 字段 | 含义 |
+|---|---|
+| `boot_mask` | 启动时已存在 PCIe 隧道的端口。以下掩码均按 1、2 号口分别取值 1、2 |
+| `vacant_mask` | `ASM048BootVacant`，首次重插前连续两次看到通道和两个注册表平面空闲。快速重插可能没有此记录 |
+| `attempts` | `ASM048BootProbes1/2`，两口分别进入运行中匹配检查的累计次数，包含拒绝。计数未变时不能推断拒绝原因 |
+| `accepted_mask` | `ASM048BootReprobed`，开机端口中至少一次通过运行中匹配的端口。此记录不代表当前设备仍在线 |
+| `link_writes` | 两口累计链路写入次数。已启用的链路无需写入。检查失败时另看 `ASM078Reason` 和 `ASM080Result` |
+
+0.4.8d10 的 `ASM048ProbePort` 标记最近一次匹配检查中采样的目标口。为 0 时没有读到实时控制字。对应的 `ASM048ProbeControl`、`ASM048ProbeLink`、`ASM048ProbeSlot`、`ASM048ProbePM` 记录链路恢复前的首份样本，65535 表示读数不可用。两次实测均为 2 号口，控制字为 3090，链路为 4113，插槽和 PM 均为 0。随后 `ASM080Result=5`，控制字读回 3074。
+
+若 0.4.8d10 的端口明确在线、两次完整的隧道与介质树一致，但插槽和链路缓存仍为 `0` 和 `0x1011`，只读工具会标注 `tunneled-nvme-media-cached-empty`。这只描述介质树与缓存的差异。控制器 `ready` 仅代表轮询及双口检查通过。即使匹配放行，仍应独立核对存储协议和卷。
 
 ### English quick reference
 
-Only the X870-I reference topology, automatic MacPro7,1 profile and x86_64 build 25G241 are in scope. Use the commands above on a copy of the configuration. Supply the target's kernel collection for first-time setup. An existing, verified U4UP pair can be reused without the collection. Review the single driver entry, one root property and one PCI rule. Keep the AMD XH00 map. Run the matching OpenCore validator. Use a separate test EFI and a proven recovery disk. Leave both ports empty on v0.4.7 and during initial setup. The 0.4.8d7 source build passed one warm restart with a drive on port 2, but a later eject and reconnect fell back to USB. See [the attached-drive checks](#startup048). Module loading alone does not establish controller readiness. Run the read-only checks above and wait for polling, phase 7, state 1, zero reason and wake result, and advancing ticks. Attach one device at a time.
+Only the X870-I reference topology, automatic MacPro7,1 profile and x86_64 build 25G241 are in scope. Use the commands above on a copy of the configuration. Supply the target's kernel collection for first-time setup. An existing, verified U4UP pair can be reused without the collection. Review the single driver entry, one root property and one PCI rule. Keep the AMD XH00 map. Run the matching OpenCore validator. Use a separate test EFI and a proven recovery disk. Leave both ports empty on v0.4.7 and during initial setup. The 0.4.8d10 source build passed one warm restart with a USB4 drive on port 2 and two subsequent replug cycles. An existing USB 3 mount can stay on USB 3 across a restart. See [the attached-drive checks](#startup048). Run the read-only checks above and wait for polling, phase 7, state 1, zero reason and wake result, and advancing ticks. Attach one device at a time.

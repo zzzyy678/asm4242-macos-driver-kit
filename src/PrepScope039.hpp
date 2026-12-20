@@ -202,12 +202,13 @@ public:
     }
     // Later reconnect may have lost the original DT placeholder. Skip the cold-only check.
     __attribute__((noinline)) static bool unchanged061(IOPCIDevice *p,const Identity &id,unsigned online=0,
-            const Witness048 *attached=nullptr){
-        if(online>2)return false;
+            const Witness048 *attached=nullptr,unsigned retired=0){
+        if(online>2 || (retired & ~(attached?attached->mask:0U)))return false;
         unsigned mask=online?(1u<<(online-1)):0;
         if(attached && attached->mask){
-            if(!attached->complete() || (mask&attached->mask))return false;
-            mask|=attached->mask;
+            const unsigned active=attached->mask & ~retired;
+            if(!attached->complete() || (mask&active))return false;
+            mask|=active;
         }
         Stamp next{};
         if(!id.complete() || !measure(p,next,nullptr,mask,true))return false;

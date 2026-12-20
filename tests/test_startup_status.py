@@ -11,14 +11,18 @@ def node(name, cls='IOPCIDevice', children=(), **kw):
     return {s.NAME:name, s.CLASS:cls, s.CHILDREN:list(children), **kw}
 
 
+def live_control():
+    return node('controller', 'ASM4242PollControl', IORegistryEntryID=25,
+        ASMPollStage='polling', ASMPollPhase=7, ASMPollTicks=125,
+        ASM078State=1, ASM078Reason=0, ASM078WakeResult=0, ASM056Port=5, ASM078Port2=6,
+        ASMPollRunning=0x200001, ASMPollWanted=0x200001, ASMPollFault=0,
+        ASMPollInvalid=0, ASMPollStalled=0, ASMPollRejected=0, ASMPollDenied=0,
+        ASM035TimerLost=0, ASM036BudgetReason=0)
+
+
 class StartupTests(unittest.TestCase):
     def setUp(self):
-        self.control = node('controller', 'ASM4242PollControl', IORegistryEntryID=25,
-            ASMPollStage='polling', ASMPollPhase=7, ASMPollTicks=125,
-            ASM078State=1, ASM078Reason=0, ASM078WakeResult=0, ASM056Port=5, ASM078Port2=6,
-            ASMPollRunning=0x200001, ASMPollWanted=0x200001, ASMPollFault=0,
-            ASMPollInvalid=0, ASMPollStalled=0, ASMPollRejected=0, ASMPollDenied=0,
-            ASM035TimerLost=0, ASM036BudgetReason=0)
+        self.control = live_control()
         self.nhi = node('UHI0', children=[self.control, node('a', 'AppleThunderboltPCIDownAdapter'),
                         node('b', 'AppleThunderboltPCIDownAdapter')], ASMNativeReady=True, IORegistryEntryID=10)
         self.p1, self.p2 = [node('U4P'+str(i), **{'Thunderbolt Entry ID':i+5}) for i in range(2)]
@@ -103,6 +107,90 @@ class NoControllerTests(unittest.TestCase):
         out = s.compare(previous or self.sample(), self.sample())
         self.assertEqual(out['state'], 'controller-absent')
         return out['port_evidence']
+
+    def add_control(self):
+        ctrl = live_control()
+        ctrl.update(ASM048BootTunnels=2, ASM048BootVacant=2, ASM048BootReprobed=0,
+                    ASM048BootProbes1=0, ASM048BootProbes2=0, ASM080Writes=0)
+        self.nhi['ASMNativeReady'] = True
+        self.nhi[s.CHILDREN] = [ctrl, node('a', 'AppleThunderboltPCIDownAdapter'),
+                              node('b', 'AppleThunderboltPCIDownAdapter')]
+        for i, port in enumerate(self.ports):
+            port['Thunderbolt Entry ID'] = i+5
+        return ctrl
+
+    def test_live_replug_evidence(self):
+        ctrl = self.add_control()
+        self.ports[1].update(IOPCIExpressSlotStatus=64, IOPCIExpressLinkStatus=0x3011)
+        def pair():
+            previous = self.sample('0.4.8d9')
+            ctrl['ASMPollTicks'] += 10
+            return s.compare(previous, self.sample('0.4.8d9'))
+        out = pair()
+        self.assertEqual(out['state'], 'ready')
+        self.assertEqual(out['boot_replug']['attempts'], [0, 0])
+        self.assertEqual(out['port_evidence'][1], 'occupied-no-media')
+        ctrl.update(ASM048BootProbes2=1, ASM048BootReprobed=2, ASM080Writes=1)
+        self.assertEqual(pair()['port_evidence'][1], 'occupied-no-media')
+        self.attach(1)
+        out = pair()
+        self.assertEqual(out['port_evidence'][1], 'tunneled-nvme-media')
+        self.assertEqual(out['boot_replug'], dict(boot_mask=2, vacant_mask=2, accepted_mask=2,
+                                                    attempts=[0, 1], link_writes=1))
+        for secret in ('disk123', 'private-', '100010', 'IORegistryEntryID'):
+            self.assertNotIn(secret, json.dumps(out))
+        previous = self.sample('0.4.8d9')
+        ctrl[s.ENTRY] += 1
+        self.assertEqual(s.compare(previous, self.sample('0.4.8d9'))['port_evidence'], ['uncertain']*2)
+
+    def test_live_replug_refused(self):
+        ctrl = self.add_control()
+        ctrl.update(ASM048BootProbes2=1, ASM078State=6, ASM078Reason=12)
+        failed = self.sample('0.4.8d9')
+        self.assertEqual(failed['state'], 'check-failed')
+        self.assertEqual(failed['boot_replug']['attempts'], [0, 1])
+        self.assertEqual(failed['boot_replug']['accepted_mask'], 0)
+        self.assertNotIn('boot_replug', self.sample('0.4.8d8'))
+
+    def test_l1_replug(self):
+        ctrl = self.add_control()
+        ctrl.update(ASM048BootProbes2=1, ASM048BootReprobed=2, ASM080Writes=1)
+        self.attach(1)
+        before = self.sample('0.4.8d10')
+        ctrl['ASMPollTicks'] += 10
+        result = s.compare(before, self.sample('0.4.8d10'))
+        self.assertEqual(result['state'], 'ready')
+        self.assertEqual(result['port_evidence'][1], 'tunneled-nvme-media')
+        self.assertEqual(result['boot_replug']['attempts'], [0, 1])
+
+    def test_live_media_with_cached_empty_port(self):
+        ctrl = self.add_control()
+        tunnel, _, _, _ = self.attach(1)
+        port = self.ports[1]
+        port.update(IOPCIExpressSlotStatus=0, IOPCIExpressLinkStatus=0x1011)
+        def pair(version='0.4.8d10'):
+            before = self.sample(version)
+            ctrl['ASMPollTicks'] += 10
+            return s.compare(before, self.sample(version))['port_evidence'][1]
+        self.assertEqual(pair(), 'tunneled-nvme-media-cached-empty')
+        self.assertEqual(pair('0.4.8d9'), 'uncertain')
+        for value in (None, False):
+            port['IOPCIOnline'] = value
+            self.assertEqual(pair(), 'uncertain')
+        port['IOPCIOnline'] = True
+        tunnel['IOPCITunnelled'] = False
+        self.assertEqual(pair(), 'uncertain')
+
+    def test_invalid_replug_counters(self):
+        ctrl = self.add_control()
+        for key, value in [('ASM048BootVacant', 1), ('ASM048BootReprobed', 2),
+                           ('ASM048BootTunnels', 4), ('ASM048BootProbes2', False),
+                           ('ASM048BootProbes1', 1), ('ASM080Writes', 2**32),
+                           ('ASM048BootProbes2', -1), ('ASM048BootVacant', None)]:
+            old = ctrl[key]
+            ctrl[key] = value
+            self.assertIsNone(self.sample('0.4.8d9')['boot_replug'])
+            ctrl[key] = old
 
     def test_same_path_and_redaction(self):
         _, _, _, media = self.attach(1)

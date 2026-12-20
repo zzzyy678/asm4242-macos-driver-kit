@@ -9,6 +9,7 @@
 | 启动时谁准备硬件 | [NativePrep039.cpp](NativePrep039.cpp) → [Board.hpp](Board.hpp) → [Reserve039.inc](Reserve039.inc) | [板级范围](../tests/test_scope038.inc) · [资源](../tests/test_budget036.inc) |
 | 如何区分模块加载与双口就绪 | [Vacancy070.inc](Vacancy070.inc) → [PrepScope039.hpp](PrepScope039.hpp) → [startup_status.py](../tools/startup_status.py) | [空口检查](../tests/test_vacancy070.inc) · [状态解码](../tests/test_startup_status.py) |
 | 带盘热重启如何接管 | [Wait048.inc](Wait048.inc) → [Departure048.inc](Departure048.inc) → [Witness048.inc](Witness048.inc) → [Probe078.inc](Probe078.inc) → [BootPeer048.inc](BootPeer048.inc) | [启动回放](../tests/test_preboot048.inc) · [退出确认](../tests/test_departed048.inc) · [匹配顺序](../tests/test_wait048.inc) |
+| 带盘启动后怎样区分弹出、离开与重插 | [Auto078.inc](Auto078.inc) → [BootPeer048.inc](BootPeer048.inc) → [PeerScope061.inc](PeerScope061.inc) → [Link080.inc](Link080.inc) | [控制器保持打开的回放](../tests/test_wait048.inc) · [诊断](../tests/test_startup_status.py) |
 | 什么时候上电 | [Control039.inc](Control039.inc) → [Auto078.inc](Auto078.inc) → [Power029.hpp](Power029.hpp) | [双口会话](../tests/test_dual078.inc) |
 | 为什么需要轮询 | [PollHAL039.cpp](PollHAL039.cpp) → [Ring034.hpp](Ring034.hpp) → [Flow034.hpp](Flow034.hpp) | [队列](../tests/test_flow034.inc) |
 | 接收通知和队列关闭 | [Service034.hpp](Service034.hpp) → [Access029.hpp](Access029.hpp) | [通知重试、撤销与读回](../tests/test_bridge041.inc) |

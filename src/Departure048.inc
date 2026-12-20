@@ -117,9 +117,25 @@ static bool bridgeOnly048(IOPCIDevice *pci, U &id, U childID=0,uint32_t *signatu
     it->release();
     return ok;
 }
-struct Live048 {unsigned port=0,control=0,link=0,slot=0,pm=0;};
+// ASPM L1 (bit 1) can survive an attached restart. It is independent of
+// Link Disable (bit 4). Match only the two known policies on this bridge.
+// Never infer support from the control word or enable L1 ourselves.
+constexpr unsigned disable048=0x10, l1Only048=0x2;
+static bool linkControl048(IOPCIDevice *p,unsigned side,unsigned ctl,bool runtime){
+    const unsigned enabled=ctl & ~disable048;
+    return enabled==0xc00 ||
+        (runtime && enabled==(0xc00|l1Only048) && p && side<2 &&
+         (board053[4+side].link & (1u<<11)) &&
+         p->getProperty("IOPCITunnelL1Enable")==kOSBooleanTrue);
+}
+struct Live048 {
+    unsigned port=0,control=0,link=0,slot=0,pm=0;
+    bool same(const Live048 &b)const{
+        return port==b.port && control==b.control && link==b.link && slot==b.slot && pm==b.pm;
+    }
+};
 __attribute__((noinline)) static bool empty048(IOPCIDevice *p,unsigned side,bool beforeApple,Live048 *out=nullptr,
-        U *bridgeID=nullptr){
+        U *bridgeID=nullptr,bool runtime=false){
     if(!p || side>1 || !gIODTPlane || p->isInactive() || p->getBusyState() ||
        p->getPowerState()!=2 || p->getDeviceNumber()!=side || p->getFunctionNumber() ||
        !check053(p,4+side,true))return false;
@@ -150,15 +166,17 @@ __attribute__((noinline)) static bool empty048(IOPCIDevice *p,unsigned side,bool
        p->configRead8(0x70)!=1 || p->configRead8(0x80)!=16 || p->configRead16(0x82)!=0x162 ||
        p->configRead32(0x8c)!=board053[4+side].link || p->configRead32(0x94)!=0x40060)return false;
     auto ctl=p->configRead16(0x90);
+    if(out)*out={side+1,ctl,0xffff,0xffff,0xffff};
+    auto controlOK=[&](){return linkControl048(p,side,ctl,runtime && !beforeApple);};
     auto live=[&](){
         if(p->isInactive() || p->getBusyState() || p->getPowerState()!=2 ||
            p->configRead16(0x90)!=ctl)return false;
         Live048 row{side+1,ctl,p->configRead16(0x92),p->configRead16(0x9a),p->configRead16(0x74)};
         if(out)*out=row;
-        return !(row.pm&0x8003) && row.link==0x1011 && !row.slot &&
+        return controlOK() && !(row.pm&0x8003) && row.link==0x1011 && !row.slot &&
             !p->isInactive() && !p->getBusyState() && p->getPowerState()==2;
     };
-    bool stable=(ctl==0xc00 || ctl==0xc10) && live() && clear(b) && a==b && live();
+    bool stable=controlOK() && live() && clear(b) && a==b && live();
     if(stable && bridgeID)*bridgeID=a;
     return stable;
 }

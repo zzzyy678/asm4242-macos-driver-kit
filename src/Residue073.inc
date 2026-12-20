@@ -86,14 +86,18 @@ public:
     bool vanished(unsigned slot)const{
         return (slot==1 || slot==2) && !pairs.stub[slot-1];
     }
+    bool gone048(IOPCIDevice *p,unsigned side,U parentID){
+        return parentID && read(p,side,true) && parents[side]==parentID && vanished(side+1);
+    }
     bool later078(const Pair073 &published,U parentID,unsigned mask,unsigned online=0,U pci=0,
-                  const Witness048 *attached=nullptr)const{
+                  const Witness048 *attached=nullptr,unsigned retired=0)const{
         if(!parentID || parents[0]!=parentID || parents[1]!=parentID || mask>3)return false;
+        if(retired & ~(attached?attached->mask:0U))return false;
         if(online>2 || bool(online)!=bool(pci))return false;
         for(unsigned i=0;i<2;++i){
             if(online==i+1){
                 if(!(mask&(1u<<i)) || pairs.stub[i]!=pci || pci==published.stub[0] || pci==published.stub[1])return false;
-            }else if(attached && (attached->mask&(1u<<i))){
+            }else if(attached && (attached->mask & ~retired & (1u<<i))){
                 if(!(mask&(1u<<i)) || pairs.stub[i]!=attached->children[i] ||
                    attached->children[i]!=published.stub[i] || attached->children[i]==published.stub[1-i])return false;
             }else if(pairs.stub[i]!=published.stub[i] && (!(mask&(1u<<i)) || pairs.stub[i]))return false;

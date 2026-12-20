@@ -227,9 +227,14 @@ class ASM4242NativePrep : public IOService {
         if(!scope.ready(7) || !allowed048(pci) || pci->isOpen())return false;
         auto bridges=scope.bridgeIDs();
         unsigned mask=attached.mask;
-        if(!setProperty("ASM048Bridges",static_cast<void *>(bridges.stub),sizeof(bridges.stub)) ||
-           !setProperty("ASM048Departed",static_cast<void *>(&mask),sizeof(mask)) ||
-           !allowed048(pci) || pci->isOpen())return false;
+        if(getProperty("ASM048Bridges") || getProperty("ASM048Departed") ||
+           !setProperty("ASM048Bridges",static_cast<void *>(bridges.stub),sizeof(bridges.stub)))return false;
+        if(!setProperty("ASM048Departed",static_cast<void *>(&mask),sizeof(mask))){
+            removeProperty("ASM048Bridges");return false;
+        }
+        if(!allowed048(pci) || pci->isOpen()){
+            removeProperty("ASM048Departed");removeProperty("ASM048Bridges");return false;
+        }
         // ASM048AttachedMask remains a boot diagnostic. Reservation state
         // follows the byte-sized attached witness, which is removed last.
         removeProperty("ASM048AttachedWitness");

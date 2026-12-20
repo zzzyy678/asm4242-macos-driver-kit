@@ -190,7 +190,8 @@ __attribute__((noinline)) static Why ports(IO *parent,Host &h,const HostChoice05
                 h.id[Lane]=p->getRegistryEntryID();
             }
             const unsigned index=unsigned((n-1)/2);
-            if((n&1) && (reservation.attachedMask()&(1u<<index))){
+            const unsigned activeBoot=reservation.attachedMask() & ~(net?net->retired048:0U);
+            if((n&1) && (activeBoot&(1u<<index))){
                 const auto *peer=reservation.peerAtBoot(index);
                 if(!peer || !other || (r && active) || (net && peer->uid==net->incoming) || peer->uid==h.rootUID)return ForeignActivity;
                 Poll029::Bridge046 boot{};
@@ -209,18 +210,20 @@ __attribute__((noinline)) static Why ports(IO *parent,Host &h,const HostChoice05
     if(mask!=0xfde || !list.end() || !connection(router,parent) || !roots.end())return LateChange;
     return OK;
 }
-static bool vacant048(IOPCIDevice *pci,unsigned side,unsigned departed){
-    return (departed&(1u<<side))?Scope038::empty048(pci,side,false):quietPort065(pci);
+static bool vacant048(IOPCIDevice *pci,unsigned side,unsigned departed,Scope038::Live048 *out=nullptr){
+    return (departed&(1u<<side))?Scope038::empty048(pci,side,false,out,nullptr,true):quietPort065(pci);
 }
 __attribute__((noinline)) static Why external(IOPCIDevice *p,const Poll029::Reservation &reservation,Host &h,
         const Scope038::Pair073 &original,bool reconnect,bool dual,unsigned used,Poll029::Bridge046 *net){
     const unsigned online=(net && net->pci)?net->side:0;
     if(online>2)return ResourceChange;
-    const unsigned departed=reservation.departed048();
+    const unsigned retired=net?net->retired048:0U;
+    const unsigned departed=reservation.departed048()|retired;
     Scope038::Witness048 attached{};
-    const unsigned attachedMask=reservation.attachedMask();
-    if(attachedMask && (!reservation.attachedSnapshot(attached) || attached.mask!=attachedMask ||
-       (online && (attachedMask&(1u<<(online-1))))))return ResourceChange;
+    const unsigned bootMask=reservation.attachedMask();
+    const unsigned attachedMask=bootMask & ~retired;
+    if((retired & ~bootMask) || (online && (attachedMask&(1u<<(online-1)))))return ResourceChange;
+    if(bootMask && (!reservation.attachedSnapshot(attached) || attached.mask!=bootMask))return ResourceChange;
     const unsigned absentOK=departed|attachedMask|(dual?used:(reconnect?1u<<(h.slot-1):0));
     Scope038::Tree073 tree{};
     Parents parents(p);
@@ -243,6 +246,10 @@ __attribute__((noinline)) static Why external(IOPCIDevice *p,const Poll029::Rese
         if(!named(link,"IOPCI2PCIBridge") || link->getRegistryEntryID()!=reservation.identity(12+n) ||
            link->getPowerState()!=2 || pci->getPowerState()!=2 || link->getBusyState() || pci->getBusyState() ||
            !Scope038::check053(pci,4+n,true) || !connection(link,pci))return ResourceChange;
+        if(selected || dual){
+            if(value(pci,"Thunderbolt Entry ID")!=h.id[selected?Down:OtherDown] ||
+               !Poll029::textIs(pci,"Thunderbolt Path",reverse061[n]))return StaleAssociation;
+        }else if(pci->getProperty("Thunderbolt Entry ID") || pci->getProperty("Thunderbolt Path"))return StaleAssociation;
         if(online==n+1){
             if(!dual || selected || !(used&(1u<<n)) || !onlinePCI047(pci,link,*net) ||
                !tree.attached047(pci,n,net->pci))return ResourceChange;
@@ -255,14 +262,11 @@ __attribute__((noinline)) static Why external(IOPCIDevice *p,const Poll029::Rese
             // baseline. Never approve a new offer over a live boot path.
             if(!dual || (selected && net) || !attached.complete() ||
                !bootChild048(pci,n,attached,tree) || !onlinePCI047(pci,link,boot))return ResourceChange;
-        }else if(!List::emptyOrOnly(link,nullptr) || !vacant048(pci,n,departed) ||
-            !tree.read(pci,n,absentOK&(1u<<n)) ||
-            ((departed&(1u<<n)) && !tree.vanished(n+1)) ||
-            !absent(pci) || !connection(link,pci))return ResourceChange;
-        if(selected || dual){
-            if(value(pci,"Thunderbolt Entry ID")!=h.id[selected?Down:OtherDown] ||
-               !Poll029::textIs(pci,"Thunderbolt Path",reverse061[n]))return StaleAssociation;
-        }else if(pci->getProperty("Thunderbolt Entry ID") || pci->getProperty("Thunderbolt Path"))return StaleAssociation;
+        }else if(!List::emptyOrOnly(link,nullptr) ||
+            !((departed&(1u<<n))?tree.gone048(pci,n,reservation.identity(3)):
+                                 tree.read(pci,n,absentOK&(1u<<n))) ||
+            !absent(pci) || !connection(link,pci) || !vacant048(pci,n,departed,
+                selected && net?&net->selected:nullptr))return ResourceChange;
         h.id[selected?PCI:OtherPCI]=pci->getRegistryEntryID();
         h.id[selected?Bus:OtherBus]=link->getRegistryEntryID();
         if(!bridges.end() || !connection(pci,owner))return LateChange;
@@ -270,7 +274,7 @@ __attribute__((noinline)) static Why external(IOPCIDevice *p,const Poll029::Rese
     h.vanished073=tree.vanished(unsigned(h.slot));
     return seen==15 && children.end() && parents.valid() &&
         (dual || departed || attachedMask?tree.later078(original,reservation.identity(3),absentOK,online,online?net->pci:0,
-              attachedMask?&attached:nullptr):
+              bootMask?&attached:nullptr,retired):
             tree.later(original,reservation.identity(3),reconnect?unsigned(h.slot):0))?OK:LateChange;
 }
 __attribute__((noinline)) static Why snapshot(IO *ctl,IO *c,IO *n,ASM4242PollHAL *hal,IOPCIDevice *uhi,
@@ -308,7 +312,8 @@ __attribute__((noinline)) static Why snapshot(IO *ctl,IO *c,IO *n,ASM4242PollHAL
     if(net && net->link && !local046(c,*net))return ForeignActivity;
     Scope038::Pair073 original{};
     if(seen!=7 || !list.end())return ResourceChange;
-    if(!reservation.still061(uhi,!other && r==nullptr,original,net && net->pci?net->side:0))return HostChanged;
+    if(!reservation.still061(uhi,!other && r==nullptr,original,net && net->pci?net->side:0,
+          net?net->retired048:0))return HostChanged;
     // A boot departure can remove a DT entry before the first match. Its
     // receipt never establishes an offer, a peer or an online association.
     const auto why=external(uhi,reservation,h,original,reconnect,other!=nullptr,used,net);

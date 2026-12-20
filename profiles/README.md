@@ -10,7 +10,7 @@
 
 ## 启动前提
 
-0.4.7 的[混合接入实测](../docs/VALIDATION.md#coexist047)仅覆盖上述平台的一只 USB4 硬盘盒和一台网络对端。两个插座均须空口启动。按[就绪检查](../docs/OPENCORE.md#startup047)确认控制器接管后再逐个接入设备。
+首次配置时保持两个口空闲。按[就绪检查](../docs/OPENCORE.md#startup047)确认控制器接管后再逐个接入设备。0.4.8d10 的[带盘热重启与重插](../docs/VALIDATION.md#l1048)实测覆盖 2 号口单盘。0.4.7 的[混合接入实测](../docs/VALIDATION.md#coexist047)采用空口启动，随后接入一只 USB4 硬盘盒和一台网络对端。
 
 实机使用 OpenCore，在 U4UP 单一根节点标记 `ASM4242-Root016`，配合该构建专用的 IOPCIFamily 资源分配调整。根请求上限为 16 MiB。实际分给每个外口的普通内存窗口为 4 MiB、可预取窗口为 8 MiB。参考拓扑下 U4P0 的总线范围为 191–255，U4P1 为 126–190。详细约束在 [PortBudget036.hpp](../src/PortBudget036.hpp)。
 

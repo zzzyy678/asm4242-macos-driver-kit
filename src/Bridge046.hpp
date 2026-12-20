@@ -12,14 +12,19 @@ struct Bridge046 {
     // storage probe. apple and pci are observed independently on each walk.
     PeerOffer060::Peer prior{};
     Id expectedLane=0,incoming=0,apple=0,pci=0;
-    unsigned side=0;
+    // One immutable view for this probe and every confirmation. Departure
+    // is provisional until the selected port and both PCI planes agree.
+    unsigned side=0,retired048=0;
+    // Observed anew by each walk. Never inherit a previous register sample.
+    Scope038::Live048 selected{};
     void inherit(const Bridge046 &b){
         prior=b.prior;expectedLane=b.expectedLane;incoming=b.incoming;side=b.side;
+        retired048=b.retired048;
     }
     Id lane=0,link=0,service=0,transmitter=0,local=0,ip=0;
     uint32_t offered=0,remote=0;
     bool same(const Bridge046 &b)const{
-        return apple==b.apple && pci==b.pci && lane==b.lane && link==b.link && service==b.service &&
+        return selected.same(b.selected) && apple==b.apple && pci==b.pci && lane==b.lane && link==b.link && service==b.service &&
                transmitter==b.transmitter && local==b.local && ip==b.ip &&
                offered==b.offered && remote==b.remote;
     }

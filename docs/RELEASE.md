@@ -1,16 +1,19 @@
-# 构建主线与核验历史预发布版
-
-> 当前源码及研究预发布附件为 **0.4.8d8**。本版包含带盘热重启后重插回退的修复，并已完成一次原生弹出、物理拔插和重新挂载实测。此前 v0.4.7 二进制附件已从公开发布列表撤下。
+# 下载、构建与校验 ASM4242CM
 
 [首页](../README.md) · [OpenCore 配置](OPENCORE.md) · [兼容与恢复](COMPATIBILITY.md) · [实测记录](VALIDATION.md)
 
-## 下载当前研究预发布版 v0.4.8d8
+## 0.4.8d10 研究预发布版
 
-在 GitHub Release v0.4.8d8 的 Assets 中下载 ZIP 和 SHA-256 文件。摘要校验通过后再继续。ZIP 在 kext 包内和根目录均附有 MIT 许可证文本。附件为未签名 x86_64 驱动，使用范围与限制见[参考结果](#build048)。
+从 [GitHub Release](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) 下载 [x86_64 驱动 ZIP](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip) 和 [SHA-256 校验文件](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip.sha256)。在两个文件所在目录执行以下命令。
 
-## 归档版本 v0.4.7
+```sh
+shasum -a 256 -c ASM4242CM-0.4.8d10-x86_64.zip.sha256
+unzip -l ASM4242CM-0.4.8d10-x86_64.zip
+```
 
-v0.4.7 的驱动附件已撤下，保留历史校验摘要用于复建记录。请勿从旧副本安装。该版本标签随本次隐私清理一并移除。
+校验应返回 `OK`。将摘要与下方参考构建比对。ZIP 内含一份未签名的 `ASM4242CM.kext`，根目录和 kext 包内均附 MIT 许可证。GitHub 自动生成的 Source code 归档用于自行构建。请在安装前核对[参考平台和启动要求](COMPATIBILITY.md)，保留独立恢复介质。
+
+本版[实测](VALIDATION.md#l1048)覆盖一次单盘热重启和两轮同口重插。0.4.8d8 与 0.4.8d9 的历史对照保留在[验证记录](VALIDATION.md#live048)。v0.4.7 的附件已撤下，下方保留复建摘要。
 
 ## 从源码构建一个 kext
 
@@ -25,9 +28,20 @@ make kext
 
 `make kext` 连续编译两次并比较结果，核对架构、Bundle ID、版本、签名状态和文件内容，再写入 `dist/`。若同名文件内容不同，会停止。只需要未压缩的 kext 时，运行 `./tools/build.sh --bundle`，输出位于 `build/bundle.*/`。
 
+## 0.4.8d10 参考构建
+
+以下摘要对应实测的未签名 x86_64 构建。运行 `make kext` 后，在 `dist/` 下用 `shasum -a 256 -c ASM4242CM-0.4.8d10-x86_64.zip.sha256` 核对本地归档，再与下表比较。不同工具链可能产生不同摘要。
+
+| 项目 | 0.4.8d10 参考结果 |
+|---|---|
+| ZIP SHA-256 | `61056d6d845ed873db18da763db460e4286e5e8798d4df984b094d93b7ca7b50` |
+| Mach-O UUID | `AF0F667F-1845-310C-B6FB-0BC31B6E74CB` |
+| Mach-O SHA-256 | `632332375b262d5c09569ea77a5177dcd088de957b80286f3a1f9b0a8b594024` |
+| Info.plist SHA-256 | `35184f109ba6a5a1aa4e4932dd865f5bf6b8066aee7f5de09420df16878b1a9b` |
+
 <a id="build048"></a>
 
-## 0.4.8d7 主线参考构建
+## 0.4.8d7 历史参考构建
 
 执行 `make kext` 后在仓库根目录运行以下命令。此处的摘要用于复核[参考机热重启](VALIDATION.md#warm048)所用的本地构建，版本和工具链须一致。
 
@@ -56,7 +70,7 @@ unzip -l ASM4242CM-0.4.8d7-x86_64.zip
 
 ### 核对 v0.4.7 构建结果
 
-下载附件后，在两份文件所在目录运行以下命令。自行构建时先进入 `dist/`。
+以下命令只用于核对归档副本。
 
 ```sh
 shasum -a 256 -c ASM4242CM-0.4.7-x86_64.zip.sha256

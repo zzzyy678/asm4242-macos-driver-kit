@@ -4,30 +4,40 @@
 
 # ASM4242CM
 
-> **Research prerelease · 0.4.8d8** passed one [native eject, physical unplug/replug and remount](docs/VALIDATION.md#replug048). Both volumes returned with PCI-Express protocol, and the device and port remained at **40 Gb/s**. Sustained throughput and additional device combinations remain unverified.
+ASM4242CM connects the ASMedia ASM4242 to the built-in Thunderbolt stack on x86_64 macOS. USB4 NVMe drives use PCIe tunnels. A direct connection to another Mac uses Thunderbolt Bridge. USB 3 devices use a separate xHCI path.
 
-ASM4242CM connects the ASMedia ASM4242 to the built-in Thunderbolt stack on x86 macOS. USB4 NVMe storage appears in **System Information → Thunderbolt/USB4**. A direct connection to another Mac uses **Network → Thunderbolt Bridge**. USB 3 devices use a separate xHCI path.
+**[Download the 0.4.8d10 kext ZIP](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip)** · [SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip.sha256) · [Release notes](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · [OpenCore setup and upgrades](docs/OPENCORE.md)
 
 > [!WARNING]
-> **Version 0.4.8d8 is an unsigned research prerelease.** Hardware testing covers one reference system running macOS Tahoe 25G241, including one native eject and physical unplug/replug cycle. Firmware, PCIe allocation and kernel-interface differences can cause boot stalls, freezes or data loss. Keep separate recovery media and avoid production systems.
+> **Unsigned research prerelease.** Hardware testing covers one X870-I reference topology with the MacPro7,1 profile running x86_64 macOS Tahoe 25G241. Firmware, PCIe allocation and kernel layout differences can cause boot stalls, freezes or data loss. Back up data and EFI, keep separate recovery media and avoid production systems.
 
-[Download 0.4.8d8 and SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d8) · [Verify the package](docs/RELEASE.md) · [Check startup](docs/OPENCORE.md#startup047)
+## 0.4.8d10 fixes USB 3 fallback after a warm restart
 
-## 0.4.7 historical features · USB4 storage alongside Thunderbolt Bridge
+A drive attached at boot could mount normally, then take much longer to mount over USB 3 after a safe eject and replug. The driver now checks that the previous endpoint has left and preserves the existing L1 power-saving setting when restoring the PCIe link.
 
-In the [mixed-device tests](docs/VALIDATION.md#coexist047), a USB4 NVMe drive used a native PCIe tunnel while a second Mac connected over Thunderbolt Bridge. Both ports negotiated **40 Gb/s** with either assignment. Both volumes mounted after a same-port replug on each port. The disk and volume identifiers stayed the same across a bridge reconnect.
+The [hardware test](docs/VALIDATION.md#l1048) began with both volumes mounted on one USB4 NVMe drive on port 2. After a normal warm restart, two consecutive safe eject and physical replug cycles restored native PCIe. Both ends negotiated **40 Gb/s**. Both volumes mounted about **2.9 seconds** after the first device observation in each cycle. Storage errors and retries stayed at zero. Sustained throughput was not measured.
 
-- **Startup** · OpenCore loads the module at boot. After the empty-port checks pass, the driver schedules controller activation. Wait for [both ports to be ready](docs/OPENCORE.md#startup047) before attaching devices one at a time. The older v0.4.7 build requires empty ports at boot.
-- **Device matching** · Each port tracks its own route, identity and PCIe topology or network service. No private enclosure UID or peripheral model allowlist is required. Host checks remain specific to the reference platform.
-- **Cabling** · Two USB4 drives and two network links have [simulation coverage only](docs/VALIDATION.md#offline047). If both computers bridge their respective ports, use just one cable between the computers to avoid a network loop.
-- **Transfer limits** · Short connectivity checks did not reach the [historical transmit stall near 4,100 entries](docs/VALIDATION.md#bridge044). The issue remains open. Avoid sustained transfers.
+- **Verify the transport.** Check the device and current link rate in System Information → Thunderbolt/USB4, then confirm PCI-Express in Disk Utility. Both volumes can also appear over USB 3.
+- **Already mounted over USB 3?** A restart can leave the drive on USB 3. The driver keeps online disks connected. Before unplugging, safely eject all volumes on the drive. If ejection fails, leave it connected.
+- **Coverage.** This build has one hardware warm restart with one drive on port 2. A drive present at boot on port 1 and two-drive replug scenarios have simulation coverage only.
 
-[OpenCore setup](docs/OPENCORE.md) · Enable **ASM4242CM.kext** once. The UXHC port map is built in. Disable the old standalone map and legacy ASM4242XHCIGeneric entry for this controller and keep the AMD XH00 map. One U4UP property and one paired PCIe allocation rule are still required at boot. The offline helper writes a new configuration copy.
+## Installation and startup
+
+1. Check the [reference platform](profiles/README.md) and [package checksum](docs/RELEASE.md). Load one copy of `ASM4242CM.kext` in OpenCore. The UXHC port map is built in.
+2. Follow the [OpenCore guide](docs/OPENCORE.md) to verify the U4UP property and matching 16 MiB PCIe allocation rule. Reuse an existing verified pair. Disable duplicate UXHC mappings and keep the AMD XH00 Bluetooth map.
+3. For initial setup, boot with both ports empty. Wait for [controller readiness](docs/OPENCORE.md#startup047) before attaching devices one at a time. Use the [attached-drive checks](docs/OPENCORE.md#startup048) to verify a warm restart.
+
+## Dual ports and Thunderbolt Bridge
+
+[Hardware tests on 0.4.7](docs/VALIDATION.md#coexist047) covered one USB4 drive alongside one Thunderbolt Bridge connection. Both ports negotiated 40 Gb/s with either assignment. The driver checks route, identity and topology per port without a preset enclosure UID. Two drives or two network peers have [simulation coverage only](docs/VALIDATION.md#offline047).
+
+When both computers bridge their respective ports, use only one cable between them to avoid a loop. The [transmit stall near 4,100 entries](docs/VALIDATION.md#bridge044) remains open. This release addresses storage. Avoid sustained bridge transfers.
 
 ## Reference results
 
 | Path | Observed on hardware | Scope |
 |---|---|---|
+| Replug after a warm restart | Native NVMe and both volumes returned twice. Both ends negotiated **40 Gb/s**. No storage errors or retries. | 0.4.8d10 · one warm restart, single drive on port 2, no throughput test |
 | Warm restart | Both downstream adapters and one upstream adapter bound. Both volumes mounted automatically. Zero read or write errors and retries. | 0.4.8d7 · port 1 empty, one drive on port 2 |
 | Single kext | Two Apple downstream adapters ready, four UXHC ports published and Bluetooth HS07 present. | 0.4.7 · historical build, empty ports at startup, existing U4UP policy |
 | Mixed connections | Both links negotiated **40 Gb/s**. Both volume directories were readable. **18/18** ICMPv6 replies in each direction across six rounds. | 0.4.7 · One bridge-only round and five mixed rounds. See [monitoring gaps](docs/VALIDATION.md#coexist047). |
@@ -44,9 +54,9 @@ In the [mixed-device tests](docs/VALIDATION.md#coexist047), a USB4 NVMe drive us
 
 ## How it works
 
-1. The reference OpenCore configuration reserves PCIe resources at boot. The driver checks firmware and bus windows. Version 0.4.8d7 can [verify a PCIe tunnel present at boot](docs/ARCHITECTURE.md#boot048) against both the device tree and the service tree before handing it to the Apple stack.
+1. The reference OpenCore configuration reserves PCIe resources at boot. The driver checks firmware and bus windows. The driver can [verify a PCIe tunnel present at boot](docs/ARCHITECTURE.md#boot048) against both the device tree and the service tree before handing it to the Apple stack.
 2. A hardware abstraction layer adapts NHI registers and completion notifications. It publishes a two-lane limit via `linkDetails`. The Apple stack handles discovery, tunneling and Thunderbolt networking.
-3. After an empty-port boot and a same-port replug, the driver checks the previous endpoint is gone, verifies the enclosure and samples the bridge and queues again. If the selected bridge still has Link Disable set and all checks pass, the driver clears that bit once and reads it back. macOS enumerates the NVMe endpoint.
+3. On a same-port replug, the driver confirms the previous endpoint is gone, verifies the enclosure and checks the bridge and queues. If the selected bridge still has Link Disable set and all checks pass, the driver clears that bit once and reads it back. Version 0.4.8d10 also checks and preserves the existing L1 power-saving setting. macOS enumerates the NVMe endpoint.
 
 ## Build without hardware
 
@@ -56,9 +66,9 @@ Use macOS, Xcode Command Line Tools, Python 3.9+ and the macOS 26.5 SDK with ker
 make check
 ```
 
-This cross-compiles for x86_64, checks imports, runs 3,609 integration scenarios with and without sanitizers, runs 65 Python unit tests, cross-checks the [dual-link queue decoder](tools/dual_status.py), tests the identity matcher and recomputes recorded storage metrics. Apple Silicon can run these checks. No kext loading, EFI changes or live disk benchmarks are involved.
+This cross-compiles for x86_64, checks imports, runs 3,609 integration scenarios with and without sanitizers, checks 90 warm-boot replug cases, runs 70 Python unit tests, cross-checks the [dual-link queue decoder](tools/dual_status.py), tests the identity matcher and recomputes recorded storage metrics. Apple Silicon can run these checks. No kext loading, EFI changes or live disk benchmarks are involved.
 
-**0.4.8d7** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64
+**0.4.8d10** · `ASM4242CM.kext` · `dev.zzzyy678.ASM4242CM` · x86_64
 
 Run `make kext` to build the unsigned ZIP and checksum. The reference platform still requires the 16 MiB U4UP allocation policy. Keep a tested recovery boot disk and a complete EFI backup. For initial setup, boot with USB4 storage and host cables disconnected. Never load two copies of the same driver.
 

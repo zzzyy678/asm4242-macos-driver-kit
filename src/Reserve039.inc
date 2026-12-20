@@ -193,8 +193,9 @@ public:
     // are read outside the gate. Parent matching can make the controller
     // busy, so the probe rechecks the preparation walk and both external
     // buses, while gated arming also requires every bridge to be idle.
-    __attribute__((noinline)) bool still061(IOPCIDevice *p,bool before,Scope038::Pair073 &original,unsigned online=0)const{
-        if(before && online)return false;
+    __attribute__((noinline)) bool still061(IOPCIDevice *p,bool before,Scope038::Pair073 &original,
+            unsigned online=0,unsigned retired=0)const{
+        if((before && (online || retired)) || (retired & ~attached073.mask))return false;
         unsigned mask=0;
         Scope038::Witness048 attached{};
         if(!latched || !p || !Scope038::Scope::matched(p,pinned,original,&mask,&attached) ||
@@ -203,7 +204,7 @@ public:
         if(!before){
             // external() validates each live child and both Apple associations.
             // A matched HAL owns the NHI and the other socket may now be in use.
-            return Scope038::Scope::unchanged061(p,pinned,online,attached073.mask?&attached073:nullptr);
+            return Scope038::Scope::unchanged061(p,pinned,online,attached073.mask?&attached073:nullptr,retired);
         }
         Identity sample{};
         if(attached073.mask){

@@ -1,10 +1,17 @@
 static void tests080(){
     using Sample=ASM4242PCIHold::Sample080;
+    IOPCIDevice bridge;
+    bridge.m->props["IOPCITunnelL1Enable"]=kOSBooleanTrue;
     for(unsigned u=0;u<65536;u++){
         auto v=uint16_t(u);
         Sample a{v,0x1011,0,0},b{0xc10,v,0,0},c{0xc10,0x1011,v,0},d{0xc10,0x1011,0,v};
-        assert(a.disabled()==(u==0xc10));assert(b.disabled()==(u==0x1011));
-        assert(c.disabled()==(!u));assert(d.disabled()==(!(u&0x8003)));
+        const bool standard=u==0xc00 || u==0xc10;
+        const bool allowed=standard || u==0xc02 || u==0xc12;
+        assert(Scope038::linkControl048(&bridge,0,v,true)==allowed);
+        assert(Scope038::linkControl048(&bridge,1,v,false)==standard);
+        assert(Scope038::linkControl048(nullptr,1,v,true)==standard);
+        assert(a.enabled()==(u&~0x10u));assert(b.idle()==(u==0x1011));
+        assert(c.idle()==(!u));assert(d.idle()==(!(u&0x8003)));
     }
     for(unsigned slot:{1,2})for(unsigned t=0;t<29;++t)exercise([&](Rack &q){
         q.h.m->props["ASMAutoDual078"]=kOSBooleanTrue;

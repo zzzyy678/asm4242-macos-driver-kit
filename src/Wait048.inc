@@ -47,18 +47,21 @@
                 unknown048=0;state048("attached-monitoring");return true;
             }
             if(status==S::Unknown){
+                if(vacant048){vacant048=0;field048("ASM048EmptySamples",0);}
                 if(++unknown048>=90){state048("attached-monitor-timeout");return false;}
                 state048("attached-monitor-unknown");return true;
             }
-            unknown048=0;
             if(p->isOpen()){
-                state048("attached-gone-awaiting-close");return true;
+                // Live matching owns this transition. Do not wait for a
+                // shutdown-time close and then rewrite its startup receipt.
+                state048("attached-gone-open");return false;
             }
+            if(++unknown048>90){state048("attached-departure-refused");return false;}
             field048("ASM048EmptySamples",++vacant048);
             if(vacant048<3){state048("attached-gone-checking");return true;}
             state048("attached-departure-validation");
             if(recordAttachedDeparture048(p,prior048))return false;
-            if(++unknown048>=90){state048("attached-departure-refused");return false;}
+            vacant048=0;field048("ASM048EmptySamples",0);
             state048("attached-departure-not-ready");return true;
         }
         if(p->isOpen()){
