@@ -9,7 +9,7 @@ ASM4242CM connects the ASMedia ASM4242 to the built-in Thunderbolt stack on x86_
 **[Download the 0.4.8d10 kext ZIP](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip)** · [SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip.sha256) · [Release notes](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · [OpenCore setup and upgrades](docs/OPENCORE.md)
 
 > [!WARNING]
-> **Unsigned research prerelease.** Hardware testing covers one X870-I reference topology with the MacPro7,1 profile running x86_64 macOS Tahoe 25G241. Firmware, PCIe allocation and kernel layout differences can cause boot stalls, freezes or data loss. Back up data and EFI, keep separate recovery media and avoid production systems.
+> **Unsigned research build.** Hardware testing covers one X870-I reference topology with the MacPro7,1 profile running x86_64 macOS Tahoe 25G241. Firmware, PCIe allocation and kernel layout differences can cause boot stalls, freezes or data loss. Back up data and EFI, keep separate recovery media and avoid production systems.
 
 ## 0.4.8d10 fixes USB 3 fallback after a warm restart
 

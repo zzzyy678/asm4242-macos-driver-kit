@@ -1,6 +1,6 @@
 # 变更记录
 
-## [0.4.8d10](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · 2026-12-20 · 研究预发布
+## [0.4.8d10](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · 2026-12-20 · 研究版
 
 - 在运行中重插时核对桥的 L1 能力和系统策略。确认旧端点已退出且目标口空闲后，保留 L1，只清除链路禁用位。链路已启用时不写寄存器。
 - 记录目标口首次实时采样，区分重插检查失败和链路恢复失败。只读工具区分完整的在线 NVMe 设备树与仍显示空口的缓存。

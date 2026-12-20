@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [OpenCore 配置](OPENCORE.md) · [兼容与恢复](COMPATIBILITY.md) · [实测记录](VALIDATION.md)
 
-## 0.4.8d10 研究预发布版
+## 0.4.8d10 研究版
 
 从 [GitHub Release](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) 下载 [x86_64 驱动 ZIP](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip) 和 [SHA-256 校验文件](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip.sha256)。在两个文件所在目录执行以下命令。
 

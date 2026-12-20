@@ -9,7 +9,7 @@
 **[下载 0.4.8d10 驱动 ZIP](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip)** · [SHA-256](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/download/v0.4.8d10/ASM4242CM-0.4.8d10-x86_64.zip.sha256) · [发布说明](https://github.com/zzzyy678/asm4242-macos-driver-kit/releases/tag/v0.4.8d10) · [OpenCore 配置与升级](docs/OPENCORE.md)
 
 > [!WARNING]
-> **未签名研究预发布版。** 实机验证限于 X870-I 参考拓扑、MacPro7,1 机型标识和 x86_64 macOS Tahoe 25G241。固件、PCIe 资源分配或内核布局差异可能导致卡启动、冻屏或数据丢失。请备份数据和 EFI，保留独立启动介质，避免在生产系统上使用。
+> **未签名研究版。** 实机验证限于 X870-I 参考拓扑、MacPro7,1 机型标识和 x86_64 macOS Tahoe 25G241。固件、PCIe 资源分配或内核布局差异可能导致卡启动、冻屏或数据丢失。请备份数据和 EFI，保留独立启动介质，避免在生产系统上使用。
 
 ## 0.4.8d10 修复带盘热重启后的 USB 3 回落
 
